@@ -1,6 +1,6 @@
 import pytest
 
-from src.helpers import half_mul, scale
+from src.helpers import bin_to_hot, half_mul, hot_to_bin, hot_to_word, scale, word_to_hot
 from src.main import Constraint, Solver, Wire
 
 
@@ -115,3 +115,185 @@ def test_scale_mod_div_pipeline():
     assert [wire.value for wire in scaled] == [0, 0, 100, 0]
     assert [wire.value for wire in reduced] == [0, 0, 36, 0]
     assert [wire.value for wire in divided] == [0, 0, 9, 0]
+
+
+# Include both base cases and all bit patterns through four input bits.
+BINARY_INPUTS = [
+    (width, value)
+    for width in range(1, 5)
+    for value in range(1 << width)
+]
+
+
+def binary_bits(value, width):
+    """Reference representation, with the most significant bit first."""
+    return [int(bit) for bit in format(value, f"0{width}b")]
+
+
+@pytest.mark.parametrize("width,value", BINARY_INPUTS)
+def test_bin_to_hot(width, value):
+    solver = Solver()
+    x = [
+        Wire(f"x{i}", k=1, value=bit)
+        for i, bit in enumerate(binary_bits(value, width))
+    ]
+    result = bin_to_hot(solver, x, prefix="encode")
+    solver.solve()
+
+    assert [wire.value for wire in result] == [
+        int(i == value) for i in range(1 << width)
+    ]
+    assert all(wire.k == 1 for wire in result)
+    assert sum(gate[0] == Constraint.JOIN for gate in solver.constraints) == width - 1
+
+
+@pytest.mark.parametrize("width,value", BINARY_INPUTS)
+@pytest.mark.parametrize("wire_width", [1, 5], ids=["bit_entries", "word_entries"])
+def test_hot_to_bin(width, value, wire_width):
+    solver = Solver()
+    h = [
+        Wire(f"h{i}", k=wire_width, value=int(i == value))
+        for i in range(1 << width)
+    ]
+    result = hot_to_bin(solver, h, prefix="decode")
+    solver.solve()
+
+    assert [wire.value for wire in result] == binary_bits(value, width)
+    assert all(wire.k == 1 for wire in result)
+
+
+@pytest.mark.parametrize("width,value", BINARY_INPUTS)
+def test_hot_to_word(width, value):
+    solver = Solver()
+    h = [
+        Wire(f"h{i}", k=width, value=int(i == value))
+        for i in range(1 << width)
+    ]
+    result = hot_to_word(solver, h, prefix="decode")
+    solver.solve()
+
+    assert result.value == value
+    assert result.k == width
+
+
+@pytest.mark.parametrize("width,value", BINARY_INPUTS)
+def test_binary_one_hot_round_trip(width, value):
+    solver = Solver()
+    # Construct the whole pipeline before assigning any input bits.
+    x = [Wire(f"x{i}", k=1) for i in range(width)]
+    h = bin_to_hot(solver, x, prefix="encode")
+    result = hot_to_bin(solver, h, prefix="decode")
+    for wire, bit in zip(x, binary_bits(value, width)):
+        wire.set(bit)
+    solver.solve()
+
+    assert [wire.value for wire in result] == binary_bits(value, width)
+
+
+def test_bin_to_hot_resumes_after_input_assignment():
+    solver = Solver()
+    x = [Wire(f"x{i}", k=1) for i in range(3)]
+    result = bin_to_hot(solver, x, prefix="encode")
+    solver.solve()
+    assert all(wire.value is None for wire in result)
+
+    for wire, bit in zip(x, [1, 0, 1]):
+        wire.set(bit)
+    solver.solve()
+    assert [wire.value for wire in result] == [0, 0, 0, 0, 0, 1, 0, 0]
+
+
+@pytest.mark.parametrize("helper", [hot_to_word, hot_to_bin], ids=["word", "binary"])
+def test_one_hot_conversion_resumes_after_input_assignment(helper):
+    solver = Solver()
+    h = [Wire(f"h{i}", k=3) for i in range(8)]
+    result = helper(solver, h, prefix="decode")
+    outputs = result if isinstance(result, list) else [result]
+    solver.solve()
+    assert all(wire.value is None for wire in outputs)
+
+    for i, wire in enumerate(h):
+        wire.set(int(i == 5))
+    solver.solve()
+    expected = [1, 0, 1] if helper is hot_to_bin else [5]
+    assert [wire.value for wire in outputs] == expected
+
+
+WORD_INPUTS = [
+    (width, value)
+    for width in range(1, 6)
+    for value in range(1 << width)
+]
+
+
+@pytest.mark.parametrize("width,value", WORD_INPUTS)
+@pytest.mark.parametrize("deferred", [False, True], ids=["known_input", "deferred_input"])
+def test_word_to_hot(width, value, deferred):
+    solver = Solver()
+    x = Wire("x", k=width, value=None if deferred else value)
+    result = word_to_hot(solver, x, prefix="encode")
+
+    assert len(result) == 1 << width
+    assert all(wire.k == width for wire in result)
+    # Gate builders should not evaluate the circuit themselves.
+    assert all(wire.value is None for wire in result)
+
+    # One width-k normalization join plus k-1 single-bit joins.
+    joined_width = sum(
+        gate[1].k for gate in solver.constraints if gate[0] == Constraint.JOIN
+    )
+    assert joined_width == 2 * width - 1
+
+    if deferred:
+        solver.solve()
+        assert all(wire.value is None for wire in result)
+        x.set(value)
+
+    solver.solve()
+
+    assert [wire.value for wire in result] == [
+        int(index == value) for index in range(1 << width)
+    ]
+    assert x.value == value
+    # Check the construction's exact-division guarantee, independently of DIV's shift.
+    for gate in solver.constraints:
+        if gate[0] == Constraint.DIV:
+            source, output = gate[1:]
+            assert source.value is not None
+            assert source.value % (1 << (source.k - output.k)) == 0
+
+
+@pytest.mark.parametrize("width,value", BINARY_INPUTS)
+def test_word_to_hot_round_trips(width, value):
+    solver = Solver()
+    x = Wire("x", k=width)
+    h = word_to_hot(solver, x, prefix="encode")
+    recovered_word = hot_to_word(solver, h, prefix="word")
+    recovered_bits = hot_to_bin(solver, h, prefix="binary")
+    x.set(value)
+
+    solver.solve()
+
+    assert recovered_word.value == value
+    assert [wire.value for wire in recovered_bits] == binary_bits(value, width)
+
+
+@pytest.mark.parametrize(
+    "width,value,factor", [(2, 3, 3), (3, 5, 7), (4, 0, 15), (4, 15, 15)]
+)
+def test_word_to_hot_feeds_half_mul(width, value, factor):
+    solver = Solver()
+    x = Wire("x", k=width)
+    arithmetic_hot = word_to_hot(solver, x, prefix="encode")
+    # half_mul uses 1-bit controls; reduce the arithmetic one-hot entries first.
+    controls = [Wire(f"control{i}", k=1) for i in range(len(arithmetic_hot))]
+    for source, control in zip(arithmetic_hot, controls):
+        solver.add_constraint(Constraint.MOD, a=source, output=control)
+    product = half_mul(
+        solver, controls, Wire("factor", k=width, value=factor), prefix="multiply"
+    )
+    x.set(value)
+
+    solver.solve()
+
+    assert product.value == (value * factor) % (1 << width)
