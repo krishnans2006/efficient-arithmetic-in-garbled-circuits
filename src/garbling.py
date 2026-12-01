@@ -77,6 +77,8 @@ def _zero_labels(wires, constraints, delta: Label) -> dict[Wire, Label]:
                 source, _ = arguments
                 shift = source.k - wire.k if kind == Constraint.DIV else 0
                 labels[wire] = reduce_label(labels[source], wire.k, shift)
+            case _:
+                raise ValueError(f"Unexpected defining gate: {kind}")
     return labels
 
 
@@ -184,6 +186,8 @@ def _propagate(
                     # MOD keeps the low bits. DIV drops the low bits before narrowing.
                     shift = source.k - target.k if kind == Constraint.DIV else 0
                     target_label = reduce_label(active_labels[source], target.k, shift)
+                case _:
+                    raise ValueError(f"Unknown constraint type: {kind}")
 
             if target not in active_labels:
                 active_labels[target] = target_label
