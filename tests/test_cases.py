@@ -3,28 +3,33 @@ from pathlib import Path
 
 import pytest
 
-from cases import load_case
+from cases import build_circuit, read_json
+from garbling import evaluate, garble
 from switch_system import Constraint, Evaluator, Wire
 
-CASES = sorted((Path(__file__).parent / "cases").glob("*.json"))
+DATA = Path(__file__).parent / "data"
+EXAMPLES = DATA.parent.parent / "examples"
+CASES = sorted(DATA.glob("*_expected.json"))
 
 
 @pytest.mark.parametrize("path", CASES, ids=lambda path: path.stem)
 def test_json_case(path):
-    evaluator, wires, expected = load_case(path)
-    evaluator.solve()
-    assert {name: wires[name].value for name in expected} == expected
+    instantiation = path.stem.removesuffix("_expected")
+    circuit_name, _ = instantiation.rsplit("_", 1)
+    circuit = read_json(EXAMPLES / f"{circuit_name}.json")
+    garbler_inputs = read_json(DATA / f"{instantiation}_inputs_garbler.json")
+    evaluator_inputs = read_json(DATA / f"{instantiation}_inputs_evaluator.json")
+    expected = read_json(path)
+    assert evaluate(circuit, garble(circuit, garbler_inputs), evaluator_inputs) == expected
 
 
 def test_cases_have_independent_state():
-    path = Path(__file__).parent / "cases" / "scale_mod_div.json"
-    first, first_wires, _ = load_case(path)
-    second, second_wires, expected = load_case(path)
-    first.solve()
-    assert first_wires["y2"].value == 100
-    assert second_wires["y2"].value is None
-    second.solve()
-    assert {name: second_wires[name].value for name in expected} == expected
+    circuit = read_json(EXAMPLES / "scale_mod_div.json")
+    evaluator_inputs = read_json(DATA / "scale_mod_div_1_inputs_evaluator.json")
+    first = evaluate(circuit, garble(circuit, {"input_scalar": 100}), evaluator_inputs)
+    second = evaluate(circuit, garble(circuit, {"input_scalar": 4}), evaluator_inputs)
+    assert first["y2"] == 100
+    assert second["y2"] == 4
 
 
 @pytest.mark.parametrize("kind", list(Constraint))
@@ -48,22 +53,22 @@ def test_conflicting_assignment_is_rejected():
         evaluator.solve()
 
 
-@pytest.mark.parametrize("problem", ["duplicate", "reference", "type", "expected"])
-def test_invalid_json_case(tmp_path, problem):
-    case = {
+@pytest.mark.parametrize("problem", ["duplicate", "reference", "type", "output"])
+def test_invalid_json_circuit(tmp_path, problem):
+    circuit = {
         "wires": [{"name": "x", "k": 2}],
         "constraints": [],
-        "expected": {"x": None},
+        "outputs": ["x"],
     }
     if problem == "duplicate":
-        case["wires"].append({"name": "x", "k": 2})
+        circuit["wires"].append({"name": "x", "k": 2})
     elif problem == "reference":
-        case["constraints"] = [{"type": "JOIN", "a": "x", "b": "missing"}]
+        circuit["constraints"] = [{"type": "JOIN", "a": "x", "b": "missing"}]
     elif problem == "type":
-        case["constraints"] = [{"type": "TYPO"}]
+        circuit["constraints"] = [{"type": "TYPO"}]
     else:
-        case["expected"] = {"missing": 0}
+        circuit["outputs"] = ["missing"]
     path = tmp_path / "invalid.json"
-    path.write_text(json.dumps(case))
+    path.write_text(json.dumps(circuit))
     with pytest.raises(ValueError):
-        load_case(path)
+        build_circuit(read_json(path))

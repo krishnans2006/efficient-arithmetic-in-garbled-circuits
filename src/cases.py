@@ -32,26 +32,26 @@ def add_constraints(system: SwitchSystem, specifications, wires: dict[str, Wire]
         system.add_constraint(constraint_type, **arguments)
 
 
-def load_case(
-    path: str | Path,
-) -> tuple[Evaluator, dict[str, Wire], dict[str, int | None]]:
-    """Return a fresh evaluator, named wires, and expected values without solving."""
+def read_json(path: str | Path):
     with Path(path).open() as stream:
-        case = json.load(stream)
+        return json.load(stream)
 
+
+def build_wires(circuit) -> dict[str, Wire]:
     wires = {}
-    for specification in case["wires"]:
+    for specification in circuit["wires"]:
         name = specification["name"]
         if name in wires:
             raise ValueError(f"Duplicate wire name: {name}")
         wires[name] = Wire(**specification)
+    return wires
 
+
+def build_circuit(circuit) -> tuple[Evaluator, dict[str, Wire], dict[str, Wire]]:
+    wires = build_wires(circuit)
     evaluator = Evaluator()
-    add_constraints(evaluator, case["constraints"], wires)
-
-    expected = case["expected"]
-    if not expected:
-        raise ValueError("A test case must contain expected wire values")
-    for name in expected:
-        _lookup(wires, name)
-    return evaluator, wires, expected
+    add_constraints(evaluator, circuit["constraints"], wires)
+    if not circuit["outputs"]:
+        raise ValueError("A circuit must contain output wires")
+    outputs = {name: _lookup(wires, name) for name in circuit["outputs"]}
+    return evaluator, wires, outputs
