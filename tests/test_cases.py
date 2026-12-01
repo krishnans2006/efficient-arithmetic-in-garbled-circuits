@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 from cases import build_circuit, read_json
-from garbling import evaluate, garble
+from evaluate import evaluate
+from garble import garble
 from switch_system import Constraint, Evaluator, Wire
 
 DATA = Path(__file__).parent / "data"

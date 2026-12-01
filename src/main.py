@@ -2,7 +2,8 @@ import sys
 from pathlib import Path
 
 from cases import read_json
-from garbling import evaluate, garble
+from evaluate import evaluate
+from garble import garble
 
 
 GARBLED_FILE = Path("garbled.bin")

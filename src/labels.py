@@ -1,5 +1,8 @@
 from hashlib import shake_256
+from io import BytesIO
 from secrets import randbits
+
+from switch_system import Wire
 
 
 SECURITY_BITS = 128
@@ -21,6 +24,14 @@ def add_scaled(label: Label, offset: Label, scale: int, k: int) -> Label:
     return tuple((x + scale * y) & mask for x, y in zip(label, offset))
 
 
+def affine_sum(coefficients, labels: dict[Wire, Label], k: int) -> Label:
+    total = ZERO_LABEL
+    for wire, coefficient in coefficients.items():
+        if wire in labels:
+            total = add_scaled(total, labels[wire], coefficient, k)
+    return total
+
+
 def reduce_label(label: Label, k: int, shift: int) -> Label:
     mask = (1 << k) - 1
     return tuple((coordinate >> shift) & mask for coordinate in label)
@@ -37,6 +48,10 @@ def unpack_label(encoded: bytes, k: int) -> Label:
     packed = int.from_bytes(encoded, "big")
     mask = (1 << k) - 1
     return tuple((packed >> shift) & mask for shift in range((SECURITY_BITS - 1) * k, -1, -k))
+
+
+def read_label(stream: BytesIO, k: int) -> Label:
+    return unpack_label(stream.read(HASH_BYTES * k), k)
 
 
 def _hash(label: Label, k: int, domain: bytes, index: int, plane: int = 0) -> bytes:

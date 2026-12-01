@@ -200,3 +200,10 @@ def word_to_hot(
         )
     solve_bin(solver, h_combined, f"{prefix}.solvebin{x.k-1}", x.k-1)
     return h_arith
+
+
+def set_inputs(wires: dict[str, Wire], inputs: dict[str, int | None]):
+    for name, value in inputs.items():
+        wire = wires[name]
+        if value is not None:
+            wire.set(value)
