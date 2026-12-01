@@ -2,6 +2,15 @@
 
 An Implementation of [Efficient Arithmetic in Garbled Circuits](https://doi.org/10.1007/978-3-031-58740-5_1).
 
+## Usage
+
+```sh
+python src/main.py garbler tests/cases/scale_mod_div.json
+python src/main.py evaluator
+```
+
+The garbler reads the circuit description and writes `garbled.bin` in the current working directory, using inputs from the `expected` field. The evaluator reads the binary file, evaluates the switch system, and prints the outputs.
+
 ## Running tests
 
 Install [uv](https://docs.astral.sh/uv/) and run:

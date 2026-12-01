@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src import shorts
-from src.main import Constraint, Solver, Wire
+import shorts
+from switch_system import Constraint, Evaluator, Wire
 
 
 BINARY_OPS = [
@@ -76,26 +76,26 @@ def assert_short(result, value, k, mask):
     ]
 
 
-def join_width(solver):
-    return sum(gate[1].k for gate in solver.constraints
+def join_width(evaluator):
+    return sum(gate[1].k for gate in evaluator.constraints
                if gate[0] == Constraint.JOIN)
 
 
 def check_binary(monkeypatch, name, evaluate, k, a, b, alpha, beta, gamma):
     build = operation(name)
     output_mask(monkeypatch, k, gamma)
-    solver = Solver()
+    evaluator = Evaluator()
     left = short_input("left", k, alpha)
     right = short_input("right", k, beta)
-    result = build(solver, left, right, "operation")
-    decoded = shorts.short_to_word(solver, result, "decode")
+    result = build(evaluator, left, right, "operation")
+    decoded = shorts.short_to_word(evaluator, result, "decode")
 
     # Operations must build circuits before operand values are available.
-    solver.solve()
+    evaluator.solve()
     assert decoded.value is None
     assign_short(left, a)
     assign_short(right, b)
-    solver.solve()
+    evaluator.solve()
 
     expected = evaluate(a, b) % (1 << k)
     assert_short(result, expected, k, gamma)
@@ -104,7 +104,7 @@ def check_binary(monkeypatch, name, evaluate, k, a, b, alpha, beta, gamma):
     assert_short(left, a, k, alpha)
     assert_short(right, b, k, beta)
     # Only the operation's constraints are counted; inputs were made directly.
-    assert join_width(solver) == (4 * k - 1 if name == "short_mul" else 2 * k - 1)
+    assert join_width(evaluator) == (4 * k - 1 if name == "short_mul" else 2 * k - 1)
 
 
 @pytest.mark.parametrize("name,evaluate", BINARY_OPS, ids=[op[0] for op in BINARY_OPS])
@@ -126,28 +126,28 @@ def test_public_scaling(k, value, factor, monkeypatch):
     build = operation("short_scale")
     mask = (1 << k) - 1
     output_mask(monkeypatch, k, mask)
-    solver = Solver()
+    evaluator = Evaluator()
     source = short_input("input", k, 1)
-    result = build(solver, source, factor, "scale")
-    decoded = shorts.short_to_word(solver, result, "decode")
+    result = build(evaluator, source, factor, "scale")
+    decoded = shorts.short_to_word(evaluator, result, "decode")
     assign_short(source, value)
-    solver.solve()
+    evaluator.solve()
 
     expected = value * factor % (1 << k)
     assert_short(result, expected, k, mask)
     assert decoded.value == expected
-    assert join_width(solver) == 2 * k - 1
+    assert join_width(evaluator) == 2 * k - 1
 
 
 @pytest.mark.parametrize("name,evaluate", BINARY_OPS, ids=[op[0] for op in BINARY_OPS])
 def test_same_short_as_both_operands(name, evaluate, monkeypatch):
     build = operation(name)
     output_mask(monkeypatch, 3, 2)
-    solver = Solver()
+    evaluator = Evaluator()
     source = short_input("input", 3, 5)
-    result = build(solver, source, source, "same")
+    result = build(evaluator, source, source, "same")
     assign_short(source, 7)
-    solver.solve()
+    evaluator.solve()
     assert_short(result, evaluate(7, 7) % 8, 3, 2)
 
 
@@ -155,12 +155,12 @@ def test_same_short_as_both_operands(name, evaluate, monkeypatch):
 @pytest.mark.parametrize("widths", [(2, 3), (3, 2)])
 def test_mismatched_short_widths(name, widths):
     build = operation(name)
-    solver = Solver()
+    evaluator = Evaluator()
     left = short_input("left", widths[0], 0)
     right = short_input("right", widths[1], 0)
     with pytest.raises(ValueError, match="matching widths"):
-        build(solver, left, right, "invalid")
-    assert not solver.constraints
+        build(evaluator, left, right, "invalid")
+    assert not evaluator.constraints
 
 
 def test_chained_additions_sample_separate_masks(monkeypatch):
@@ -173,17 +173,17 @@ def test_chained_additions_sample_separate_masks(monkeypatch):
         return next(masks)
 
     monkeypatch.setattr(shorts, "secrets", SimpleNamespace(randbits=randbits))
-    solver = Solver()
+    evaluator = Evaluator()
     a, b, c = [short_input(name, 3, mask)
                for name, mask in [("a", 1), ("b", 3), ("c", 6)]]
-    first = build(solver, a, b, "first")
-    second = build(solver, first, c, "second")
-    decoded = shorts.short_to_word(solver, second, "decode")
+    first = build(evaluator, a, b, "first")
+    second = build(evaluator, first, c, "second")
+    decoded = shorts.short_to_word(evaluator, second, "decode")
     for source, value in [(a, 7), (b, 3), (c, 5)]:
         assign_short(source, value)
-    solver.solve()
+    evaluator.solve()
 
     assert_short(first, 2, 3, 2)
     assert_short(second, 7, 3, 5)
     assert decoded.value == 7
-    assert join_width(solver) == 2 * (2 * 3 - 1)
+    assert join_width(evaluator) == 2 * (2 * 3 - 1)

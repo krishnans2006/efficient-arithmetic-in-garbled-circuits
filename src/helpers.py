@@ -1,8 +1,8 @@
-from .main import Constraint, Solver, Wire
+from switch_system import Constraint, SwitchSystem, Wire
 
 
 def scale(
-    solver: Solver,
+    solver: SwitchSystem,
     h: list[Wire],
     k: int,
     prefix: str,
@@ -20,7 +20,7 @@ def scale(
 
 
 def half_mul(
-    solver: Solver,
+    solver: SwitchSystem,
     h: list[Wire],
     y: Wire,
     prefix: str,
@@ -32,7 +32,7 @@ def half_mul(
     return product_wire
 
 def bin_to_hot(
-    solver: Solver,
+    solver: SwitchSystem,
     x: list[Wire],
     prefix: str
 ) -> list[Wire]:
@@ -64,7 +64,7 @@ def bin_to_hot(
     return first + scaled
 
 def hot_to_word(
-    solver: Solver,
+    solver: SwitchSystem,
     h: list[Wire],
     prefix: str
 ) -> Wire:
@@ -80,7 +80,7 @@ def hot_to_word(
     return output
 
 def hot_to_bin(
-    solver: Solver,
+    solver: SwitchSystem,
     h: list[Wire],
     prefix: str
 ) -> list[Wire]:
@@ -111,12 +111,12 @@ def hot_to_bin(
 
 
 def word_to_hot(
-    solver: Solver,
+    solver: SwitchSystem,
     x: Wire,
     prefix: str
 ) -> list[Wire]:
     def solve_bin(
-        solver: Solver,
+        solver: SwitchSystem,
         h: list[Wire],
         prefix: str,
         i: int

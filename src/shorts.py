@@ -1,6 +1,6 @@
-from .main import Constraint, Solver, Wire
-from .helpers import word_to_hot, hot_to_word, hot_to_bin, bin_to_hot, scale, half_mul
-from .boolean import binary_add, binary_subtract
+from switch_system import Constraint, SwitchSystem, Wire
+from helpers import word_to_hot, hot_to_word, hot_to_bin, bin_to_hot, scale, half_mul
+from boolean import binary_add, binary_subtract
 import secrets
 
 
@@ -11,7 +11,7 @@ class Short:
         self.a_bits = a_bits
 
 def short_to_word(
-        solver: Solver,
+        solver: SwitchSystem,
         s: Short,
         prefix: str
     ) -> Wire:
@@ -26,7 +26,7 @@ def short_to_word(
     return output
 
 def word_to_short( 
-    solver: Solver,
+    solver: SwitchSystem,
     x: Wire,
     prefix: str
 ) -> Short:
@@ -50,7 +50,7 @@ def word_to_short(
     return Short(word_to_hot(solver, sum, f"{prefix}.hot"), a, alpha_bits)
 
 def short_to_bin(
-    solver: Solver,
+    solver: SwitchSystem,
     s: Short,
     prefix: str
 ) -> list[Wire]:
@@ -59,7 +59,7 @@ def short_to_bin(
     return output
 
 def bin_to_short(
-    solver: Solver,
+    solver: SwitchSystem,
     x: list[Wire],
     prefix: str
 ) -> Short:
@@ -85,7 +85,7 @@ def bin_to_short(
     return Short(h_words, a, alpha_bits)
 
 def short_add(
-    solver: Solver,
+    solver: SwitchSystem,
     x: Short,
     y: Short,
     prefix: str
@@ -107,7 +107,7 @@ def short_add(
     return word_to_short(solver, result, f"{prefix}.result")
 
 def short_subtract(
-    solver: Solver,
+    solver: SwitchSystem,
     x: Short,
     y: Short,
     prefix: str
@@ -129,7 +129,7 @@ def short_subtract(
     return word_to_short(solver, result, f"{prefix}.result")
 
 def short_scale(
-    solver: Solver,
+    solver: SwitchSystem,
     x: Short,
     s: int,
     prefix: str
@@ -147,7 +147,7 @@ def short_scale(
     return word_to_short(solver, result, f"{prefix}.scaledword")
 
 def short_mul(
-    solver: Solver,
+    solver: SwitchSystem,
     x: Short,
     y: Short,
     prefix: str

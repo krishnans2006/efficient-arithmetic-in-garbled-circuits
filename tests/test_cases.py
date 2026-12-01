@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pytest
 
-from src.cases import load_case
-from src.main import Constraint, Solver, Wire
+from cases import load_case
+from switch_system import Constraint, Evaluator, Wire
 
 CASES = sorted((Path(__file__).parent / "cases").glob("*.json"))
 
 
 @pytest.mark.parametrize("path", CASES, ids=lambda path: path.stem)
 def test_json_case(path):
-    solver, wires, expected = load_case(path)
-    solver.solve()
+    evaluator, wires, expected = load_case(path)
+    evaluator.solve()
     assert {name: wires[name].value for name in expected} == expected
 
 
@@ -38,14 +38,14 @@ def test_invalid_widths_are_rejected(kind):
         Constraint.DIV: {"a": b, "output": a},
     }
     with pytest.raises(ValueError, match="width"):
-        Solver().add_constraint(kind, **arguments[kind])
+        Evaluator().add_constraint(kind, **arguments[kind])
 
 
 def test_conflicting_assignment_is_rejected():
-    solver = Solver()
-    solver.add_constraint(Constraint.JOIN, a=Wire("a", 3, 1), b=Wire("b", 3, 2))
+    evaluator = Evaluator()
+    evaluator.add_constraint(Constraint.JOIN, a=Wire("a", 3, 1), b=Wire("b", 3, 2))
     with pytest.raises(ValueError, match="Conflict"):
-        solver.solve()
+        evaluator.solve()
 
 
 @pytest.mark.parametrize("problem", ["duplicate", "reference", "type", "expected"])

@@ -4,10 +4,10 @@ Derived from https://raw.githubusercontent.com/emp-toolkit/emp-tool/0.3.0/emp-to
 
 import secrets
 
-from .main import Constraint, Solver, Wire
+from switch_system import Constraint, SwitchSystem, Wire
 
 def create_xor(
-    solver: Solver,
+    solver: SwitchSystem,
     wires: list[Wire],
     prefix: str
 ) -> Wire:
@@ -30,7 +30,7 @@ def create_xor(
     return output
 
 def create_not(
-    solver: Solver,
+    solver: SwitchSystem,
     wire: Wire,
     prefix: str
 ) -> Wire:
@@ -46,7 +46,7 @@ def create_not(
     return output
 
 def create_and(
-    solver: Solver,
+    solver: SwitchSystem,
     x: Wire,
     y: Wire,
     prefix: str
@@ -61,7 +61,7 @@ def create_and(
     return z
 
 def create_oblivious_and(
-    solver: Solver,
+    solver: SwitchSystem,
     x: list[Wire],
     y: list[Wire],
     prefix: str
@@ -77,7 +77,7 @@ def create_oblivious_and(
     return xy
 
 def binary_add(
-    solver: Solver,
+    solver: SwitchSystem,
     a: list[Wire],
     b: list[Wire],
     prefix: str
@@ -100,7 +100,7 @@ def binary_add(
     return list(reversed(dest))
 
 
-def binary_subtract(solver: Solver, a: list[Wire], b: list[Wire], prefix: str) -> list[Wire]:
+def binary_subtract(solver: SwitchSystem, a: list[Wire], b: list[Wire], prefix: str) -> list[Wire]:
     if len(a) != len(b):
         raise ValueError("Operands must have matching lengths")
     if any(wire.k != 1 for wire in [*a, *b]):

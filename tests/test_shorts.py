@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.main import Solver, Wire
-from src.shorts import (
+from switch_system import Evaluator, Wire
+from shorts import (
     Short,
     bin_to_short,
     short_to_bin,
@@ -51,7 +51,7 @@ def fix_short_mask(monkeypatch, mask, k):
 
     # Replace this module's binding, not the shared secrets module: Boolean
     # gates sample independent Beaver masks while building these conversions.
-    monkeypatch.setattr("src.shorts.secrets", SimpleNamespace(randbits=randbits))
+    monkeypatch.setattr("shorts.secrets", SimpleNamespace(randbits=randbits))
 
 
 @pytest.fixture(autouse=True)
@@ -62,12 +62,12 @@ def deterministic_boolean_masks(monkeypatch):
         assert width == 1
         return next(masks)
 
-    monkeypatch.setattr("src.boolean.secrets", SimpleNamespace(randbits=randbits))
+    monkeypatch.setattr("boolean.secrets", SimpleNamespace(randbits=randbits))
 
 
 @pytest.mark.parametrize("k,value,mask", SMALL_INPUTS)
 def test_short_to_bin(k, value, mask):
-    solver = Solver()
+    evaluator = Evaluator()
     # Construct the input independently of bin_to_short/word_to_short so a
     # shared conversion bug cannot make this test pass by cancellation.
     hot = [Wire(f"h{i}", k=k) for i in range(1 << k)]
@@ -77,17 +77,17 @@ def test_short_to_bin(k, value, mask):
         for i, bit in enumerate(binary_digits(mask, k))
     ]
     source = Short(hot, alpha, alpha_bits)
-    output = short_to_bin(solver, source, "decode")
+    output = short_to_bin(evaluator, source, "decode")
 
     assert len(output) == k
     assert all(wire.k == 1 for wire in output)
-    solver.solve()
+    evaluator.solve()
     assert all(wire.value is None for wire in output)
 
     position = (value + mask) % (1 << k)
     for i, wire in enumerate(hot):
         wire.set(int(i == position))
-    solver.solve()
+    evaluator.solve()
 
     assert_binary(output, value, k)
     assert source.a.value == mask
@@ -96,9 +96,9 @@ def test_short_to_bin(k, value, mask):
 @pytest.mark.parametrize("k,value,mask", SMALL_INPUTS)
 def test_bin_to_short(k, value, mask, monkeypatch):
     fix_short_mask(monkeypatch, mask, k)
-    solver = Solver()
+    evaluator = Evaluator()
     source = [Wire(f"x{i}", k=1) for i in range(k)]
-    output = bin_to_short(solver, source, "encode")
+    output = bin_to_short(evaluator, source, "encode")
 
     assert isinstance(output, Short)
     assert output.a.k == k
@@ -108,11 +108,11 @@ def test_bin_to_short(k, value, mask, monkeypatch):
     # The existing Short/short_to_word interface uses arithmetic one-hot
     # entries in Z_(2**k), including when constructed from bit wires.
     assert all(wire.k == k for wire in output.H)
-    solver.solve()
+    evaluator.solve()
     assert any(wire.value is None for wire in output.H)
 
     assign_bits(source, value)
-    solver.solve()
+    evaluator.solve()
 
     position = (value + mask) % (1 << k)
     assert [wire.value for wire in output.H] == [
@@ -125,14 +125,14 @@ def test_bin_to_short(k, value, mask, monkeypatch):
 def test_binary_short_round_trip(k, value, monkeypatch):
     # A mask of all ones exercises modular wraparound and borrow propagation.
     fix_short_mask(monkeypatch, (1 << k) - 1, k)
-    solver = Solver()
+    evaluator = Evaluator()
     source = [Wire(f"x{i}", k=1) for i in range(k)]
-    encoded = bin_to_short(solver, source, "encode")
-    decoded_bits = short_to_bin(solver, encoded, "decode_bits")
-    decoded_word = short_to_word(solver, encoded, "decode_word")
+    encoded = bin_to_short(evaluator, source, "encode")
+    decoded_bits = short_to_bin(evaluator, encoded, "decode_bits")
+    decoded_word = short_to_word(evaluator, encoded, "decode_word")
 
     assign_bits(source, value)
-    solver.solve()
+    evaluator.solve()
 
     assert_binary(decoded_bits, value, k)
     assert decoded_word.k == k
@@ -142,15 +142,15 @@ def test_binary_short_round_trip(k, value, monkeypatch):
 @pytest.mark.parametrize("k,value", WORDS)
 def test_word_to_short_to_bin(k, value, monkeypatch):
     fix_short_mask(monkeypatch, (1 << k) - 1, k)
-    solver = Solver()
+    evaluator = Evaluator()
     source = Wire("x", k=k)
-    encoded = word_to_short(solver, source, "encode")
+    encoded = word_to_short(evaluator, source, "encode")
     assert encoded.a.k == k
     assert encoded.a.value == (1 << k) - 1
     assert_binary(encoded.a_bits, encoded.a.value, k)
-    output = short_to_bin(solver, encoded, "decode")
+    output = short_to_bin(evaluator, encoded, "decode")
 
     source.set(value)
-    solver.solve()
+    evaluator.solve()
 
     assert_binary(output, value, k)
