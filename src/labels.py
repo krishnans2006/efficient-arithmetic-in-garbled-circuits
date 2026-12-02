@@ -3,7 +3,7 @@ from io import BytesIO
 from secrets import randbits
 
 from switch_system import Wire
-
+from hash import H
 
 SECURITY_BITS = 128
 HASH_BYTES = SECURITY_BITS // 8
@@ -63,9 +63,12 @@ def _hash(label: Label, k: int, domain: bytes, index: int, plane: int = 0) -> by
 
 def switch_offset(control: Label, gate_id: int, k: int) -> Label:
     # Separate hash nonce for each bit plane
+    label = pack_label(control, 1)
+    gate = gate_id.to_bytes(8, "big")
     offset = ZERO_LABEL
     for plane in range(k):
-        bits = unpack_label(_hash(control, 1, b"S", gate_id, plane), 1)
+        nonce = gate + plane.to_bytes(8, "big")
+        bits = unpack_label(H(label, nonce), 1)
         offset = add_scaled(offset, bits, 1 << plane, k)
     return offset
 

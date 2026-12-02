@@ -1,4 +1,8 @@
-# Plaintext short benchmarks
+# Short arithmetic benchmarks
+
+The [garbled short-arithmetic results](results/garbled-shorts-d70f64a/README.md) cover private word inputs, real OT, and decoded outputs for addition, subtraction, public scaling, and multiplication.
+
+## Plaintext baseline
 
 The [baseline data](results/plaintext-60f6f49/summary.csv) measures the switch systems at revision `60f6f49` on arm64 macOS with Python 3.15.0. Each of the 72 operation/width pairs has 30 measured trials and one discarded warm-up. The [multiplication chart](results/plaintext-60f6f49/multiplication.svg) compares starting with shorts against starting and ending with binary inputs and outputs.
 
@@ -29,4 +33,4 @@ Defaults are `--max-width 8 --trials 30 --seed 20261201`. The runner rejects an 
 - Every result is checked outside the timers using Python modular arithmetic. For short outputs the check examines every masked one-hot slot. Counts cover gates and wires registered with the evaluator during the workload. Joined bits sum the widths of the JOIN gates.
 - [Raw samples](results/plaintext-60f6f49/samples.csv) store individual wall-clock timings in nanoseconds. [Summary](results/plaintext-60f6f49/summary.csv) reports medians and inclusive quartiles in milliseconds. [Metadata](results/plaintext-60f6f49/metadata.json) records runtime, revision, seed, and hashes of the runner and source files. Timing spread reflects repeated trials on one machine.
 
-For the future garbled backend, use the same widths and workload boundaries. Record compiled joined bits, garbling and evaluation time, and actual transmitted bytes separately. The timings here are plaintext measurements.
+The garbled run includes word-to-short and short-to-word conversion, real input OT, and output decoding. Direct timing ratios against the standalone plaintext operations would mix different workload boundaries.

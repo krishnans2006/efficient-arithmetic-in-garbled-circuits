@@ -1,36 +1,15 @@
 import json
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from queue import Queue
 
 import pytest
 
 from cases import build_circuit, read_json
-from evaluate import evaluate
-from garble import garble
-from ot import ot_send
+from garbled_session import run_session
 from switch_system import Constraint, Evaluator, Wire
 
 DATA = Path(__file__).parent / "data"
 EXAMPLES = DATA.parent.parent / "examples"
 CASES = sorted(DATA.glob("*_expected.json"))
-
-
-def run_session(circuit, garbler_inputs, evaluator_inputs):
-    material, tables = garble(circuit, garbler_inputs)
-    requests, replies = Queue(), Queue()
-
-    def send_input_labels():
-        for messages in tables:
-            ot_send(messages, send=replies.put, recv=lambda: requests.get(timeout=10))
-
-    with ThreadPoolExecutor(max_workers=1) as executor:
-        sender = executor.submit(send_input_labels)
-        try:
-            return evaluate(circuit, material, evaluator_inputs,
-                            send=requests.put, recv=lambda: replies.get(timeout=10))
-        finally:
-            sender.result()
 
 
 @pytest.mark.parametrize("path", CASES, ids=lambda path: path.stem)

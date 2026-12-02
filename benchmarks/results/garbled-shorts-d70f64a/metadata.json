@@ -1,0 +1,31 @@
+{
+  "completed_utc": "2026-12-02T21:04:33.437702+00:00",
+  "python": "3.15.0 (main, Oct  9 2026, 11:16:41) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "kem": "ML-KEM-768",
+  "liboqs": "0.16.0",
+  "modularot": "0.1.0",
+  "revision": "d70f64ab941847457c11861a08d6c07293956787",
+  "sha256": {
+    "benchmarks/bench_garbled_shorts.py": "1387fa3915aa68ea8f939f3bf8986d5fa0bea082b6e77d02a8f106f1ce6f733a",
+    "benchmarks/bench_shorts.py": "8fa71014da68db35bf64db595eecf4ed38c0de44ef9508a927b940d434f43e94",
+    "uv.lock": "ccb0de8773159fedd80a1bbed4faf0caf76f832a553b632b84eaff3c0604ee66",
+    "src/boolean.py": "3e9f0060b117ec92e7178e28b700645daccfe7f803846bc78403d75148f8a0fc",
+    "src/cases.py": "084b60445df178cbf3f0f91c28296f4886b5e64eaa8680129f1ed20659a6bd4a",
+    "src/evaluate.py": "11a87473c0fe1c460f3aecc560f260df959c092550b5be9c024fd197ec7090df",
+    "src/garble.py": "c93ec9884cb843736d6ac43d7b26ff8b9380a451af8d9d2951dd150c392589b3",
+    "src/helpers.py": "827fbf4ad19889bab90b90fffa444fd26975595c07f24bfc3bd57763fa2727c0",
+    "src/labels.py": "e336333c34481223be89f100e00c7b1551229669bd5dd5a6279cf1246377a535",
+    "src/main.py": "ed90e7e9251dca09dc55afd602613f0bbccd1a3deeb896fdcd15e99fe699bc4f",
+    "src/ot.py": "ab02c61238f9b8c4ce5e1a3615ba6f47d8de7da8182a2317e4623d992d71c693",
+    "src/short_circuits.py": "66ec88f54a7cbc4817ddd42cc903aafb1a900945a70466b026472c2d8cbdfaf9",
+    "src/shorts.py": "6be626c9899635862d4be8f5c9fb94d94349bd4fbc00366cf3efd67d1f98654c",
+    "src/switch_system.py": "0f596b991403e49c930735fab4fbe8f6b0554faf87c305f332605f809341919c"
+  },
+  "seed": 20261202,
+  "trials": 10,
+  "max_width": 8,
+  "warmups_per_group": 1,
+  "measured": 320
+}
