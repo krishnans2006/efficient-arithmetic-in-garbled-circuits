@@ -16,10 +16,7 @@ from shorts import (
 
 
 SMALL_INPUTS = [
-    (k, value, mask)
-    for k in range(1, 5)
-    for value in range(1 << k)
-    for mask in range(1 << k)
+    (k, value, mask) for k in range(1, 5) for value in range(1 << k) for mask in range(1 << k)
 ]
 WORDS = [(k, value) for k in range(1, 5) for value in range(1 << k)]
 
@@ -73,8 +70,7 @@ def test_short_to_bin(k, value, mask):
     hot = [Wire(f"h{i}", k=k) for i in range(1 << k)]
     alpha = Wire("alpha", k=k, value=mask)
     alpha_bits = [
-        Wire(f"alpha_bit{i}", k=1, value=bit)
-        for i, bit in enumerate(binary_digits(mask, k))
+        Wire(f"alpha_bit{i}", k=1, value=bit) for i, bit in enumerate(binary_digits(mask, k))
     ]
     source = Short(hot, alpha, alpha_bits)
     output = short_to_bin(evaluator, source, "decode")
@@ -115,9 +111,7 @@ def test_bin_to_short(k, value, mask, monkeypatch):
     evaluator.solve()
 
     position = (value + mask) % (1 << k)
-    assert [wire.value for wire in output.H] == [
-        int(i == position) for i in range(1 << k)
-    ]
+    assert [wire.value for wire in output.H] == [int(i == position) for i in range(1 << k)]
     assert_binary(source, value, k)
 
 

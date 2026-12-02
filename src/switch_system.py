@@ -69,14 +69,10 @@ class SwitchSystem:
                 self.wires.update((a, control, b))
             case Constraint.AFFINE:
                 if coefficients is None or constant is None or output is None:
-                    raise ValueError(
-                        "Affine requires coefficients, a constant, and an output"
-                    )
+                    raise ValueError("Affine requires coefficients, a constant, and an output")
                 if any(wire.k != output.k for wire in coefficients):
                     raise ValueError("Affine requires matching wire widths")
-                self.constraints.append(
-                    (Constraint.AFFINE, dict(coefficients), constant, output)
-                )
+                self.constraints.append((Constraint.AFFINE, dict(coefficients), constant, output))
                 self.wires.update(coefficients)
                 self.wires.add(output)
             case Constraint.MOD | Constraint.DIV:

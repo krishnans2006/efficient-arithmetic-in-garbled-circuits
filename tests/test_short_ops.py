@@ -14,12 +14,7 @@ BINARY_OPS = [
     ("short_subtract", lambda a, b: a - b),
     ("short_mul", lambda a, b: a * b),
 ]
-PAIRS = [
-    (k, a, b)
-    for k in range(1, 4)
-    for a in range(1 << k)
-    for b in range(1 << k)
-]
+PAIRS = [(k, a, b) for k in range(1, 4) for a in range(1 << k) for b in range(1 << k)]
 
 
 def operation(name):
@@ -38,8 +33,7 @@ def short_input(prefix, k, mask):
     return shorts.Short(
         [Wire(f"{prefix}.h{i}", k) for i in range(1 << k)],
         Wire(f"{prefix}.alpha", k, mask),
-        [Wire(f"{prefix}.alpha{i}", 1, bit)
-         for i, bit in enumerate(digits(mask, k))],
+        [Wire(f"{prefix}.alpha{i}", 1, bit) for i, bit in enumerate(digits(mask, k))],
     )
 
 
@@ -71,14 +65,11 @@ def assert_short(result, value, k, mask):
     assert len(result.H) == 1 << k
     assert all(wire.k == k for wire in result.H)
     position = (value + mask) % (1 << k)
-    assert [wire.value for wire in result.H] == [
-        int(i == position) for i in range(1 << k)
-    ]
+    assert [wire.value for wire in result.H] == [int(i == position) for i in range(1 << k)]
 
 
 def join_width(evaluator):
-    return sum(gate[1].k for gate in evaluator.constraints
-               if gate[0] == Constraint.JOIN)
+    return sum(gate[1].k for gate in evaluator.constraints if gate[0] == Constraint.JOIN)
 
 
 def check_binary(monkeypatch, name, evaluate, k, a, b, alpha, beta, gamma):
@@ -110,8 +101,7 @@ def check_binary(monkeypatch, name, evaluate, k, a, b, alpha, beta, gamma):
 @pytest.mark.parametrize("name,evaluate", BINARY_OPS, ids=[op[0] for op in BINARY_OPS])
 @pytest.mark.parametrize("k,a,b", PAIRS)
 def test_binary_short_operations(name, evaluate, k, a, b, monkeypatch):
-    check_binary(monkeypatch, name, evaluate, k, a, b,
-                 alpha=(1 << k) - 1, beta=1, gamma=a ^ b)
+    check_binary(monkeypatch, name, evaluate, k, a, b, alpha=(1 << k) - 1, beta=1, gamma=a ^ b)
 
 
 @pytest.mark.parametrize("name,evaluate", BINARY_OPS, ids=[op[0] for op in BINARY_OPS])
@@ -174,8 +164,7 @@ def test_chained_additions_sample_separate_masks(monkeypatch):
 
     monkeypatch.setattr(shorts, "secrets", SimpleNamespace(randbits=randbits))
     evaluator = Evaluator()
-    a, b, c = [short_input(name, 3, mask)
-               for name, mask in [("a", 1), ("b", 3), ("c", 6)]]
+    a, b, c = [short_input(name, 3, mask) for name, mask in [("a", 1), ("b", 3), ("c", 6)]]
     first = build(evaluator, a, b, "first")
     second = build(evaluator, first, c, "second")
     decoded = shorts.short_to_word(evaluator, second, "decode")

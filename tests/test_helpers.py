@@ -5,10 +5,7 @@ from switch_system import Constraint, Evaluator, Wire
 
 
 def one_hot(position, length, prefix="h"):
-    return [
-        Wire(f"{prefix}{i}", k=1, value=int(i == position))
-        for i in range(length)
-    ]
+    return [Wire(f"{prefix}{i}", k=1, value=int(i == position)) for i in range(length)]
 
 
 # Exhaust every position and scalar for 1-, 2-, and 3-bit values.
@@ -118,11 +115,7 @@ def test_scale_mod_div_pipeline():
 
 
 # Include both base cases and all bit patterns through four input bits.
-BINARY_INPUTS = [
-    (width, value)
-    for width in range(1, 5)
-    for value in range(1 << width)
-]
+BINARY_INPUTS = [(width, value) for width in range(1, 5) for value in range(1 << width)]
 
 
 def binary_bits(value, width):
@@ -133,16 +126,11 @@ def binary_bits(value, width):
 @pytest.mark.parametrize("width,value", BINARY_INPUTS)
 def test_bin_to_hot(width, value):
     evaluator = Evaluator()
-    x = [
-        Wire(f"x{i}", k=1, value=bit)
-        for i, bit in enumerate(binary_bits(value, width))
-    ]
+    x = [Wire(f"x{i}", k=1, value=bit) for i, bit in enumerate(binary_bits(value, width))]
     result = bin_to_hot(evaluator, x, prefix="encode")
     evaluator.solve()
 
-    assert [wire.value for wire in result] == [
-        int(i == value) for i in range(1 << width)
-    ]
+    assert [wire.value for wire in result] == [int(i == value) for i in range(1 << width)]
     assert all(wire.k == 1 for wire in result)
     assert sum(gate[0] == Constraint.JOIN for gate in evaluator.constraints) == width - 1
 
@@ -151,10 +139,7 @@ def test_bin_to_hot(width, value):
 @pytest.mark.parametrize("wire_width", [1, 5], ids=["bit_entries", "word_entries"])
 def test_hot_to_bin(width, value, wire_width):
     evaluator = Evaluator()
-    h = [
-        Wire(f"h{i}", k=wire_width, value=int(i == value))
-        for i in range(1 << width)
-    ]
+    h = [Wire(f"h{i}", k=wire_width, value=int(i == value)) for i in range(1 << width)]
     result = hot_to_bin(evaluator, h, prefix="decode")
     evaluator.solve()
 
@@ -165,10 +150,7 @@ def test_hot_to_bin(width, value, wire_width):
 @pytest.mark.parametrize("width,value", BINARY_INPUTS)
 def test_hot_to_word(width, value):
     evaluator = Evaluator()
-    h = [
-        Wire(f"h{i}", k=width, value=int(i == value))
-        for i in range(1 << width)
-    ]
+    h = [Wire(f"h{i}", k=width, value=int(i == value)) for i in range(1 << width)]
     result = hot_to_word(evaluator, h, prefix="decode")
     evaluator.solve()
 
@@ -219,11 +201,7 @@ def test_one_hot_conversion_resumes_after_input_assignment(helper):
     assert [wire.value for wire in outputs] == expected
 
 
-WORD_INPUTS = [
-    (width, value)
-    for width in range(1, 6)
-    for value in range(1 << width)
-]
+WORD_INPUTS = [(width, value) for width in range(1, 6) for value in range(1 << width)]
 
 
 @pytest.mark.parametrize("width,value", WORD_INPUTS)
@@ -239,9 +217,7 @@ def test_word_to_hot(width, value, deferred):
     assert all(wire.value is None for wire in result)
 
     # One width-k normalization join plus k-1 single-bit joins.
-    joined_width = sum(
-        gate[1].k for gate in evaluator.constraints if gate[0] == Constraint.JOIN
-    )
+    joined_width = sum(gate[1].k for gate in evaluator.constraints if gate[0] == Constraint.JOIN)
     assert joined_width == 2 * width - 1
 
     if deferred:
@@ -251,9 +227,7 @@ def test_word_to_hot(width, value, deferred):
 
     evaluator.solve()
 
-    assert [wire.value for wire in result] == [
-        int(index == value) for index in range(1 << width)
-    ]
+    assert [wire.value for wire in result] == [int(index == value) for index in range(1 << width)]
     assert x.value == value
     # Check the construction's exact-division guarantee, independently of DIV's shift.
     for gate in evaluator.constraints:
@@ -278,9 +252,7 @@ def test_word_to_hot_round_trips(width, value):
     assert [wire.value for wire in recovered_bits] == binary_bits(value, width)
 
 
-@pytest.mark.parametrize(
-    "width,value,factor", [(2, 3, 3), (3, 5, 7), (4, 0, 15), (4, 15, 15)]
-)
+@pytest.mark.parametrize("width,value,factor", [(2, 3, 3), (3, 5, 7), (4, 0, 15), (4, 15, 15)])
 def test_word_to_hot_feeds_half_mul(width, value, factor):
     evaluator = Evaluator()
     x = Wire("x", k=width)

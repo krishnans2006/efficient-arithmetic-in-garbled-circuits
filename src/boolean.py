@@ -6,51 +6,39 @@ import secrets
 
 from switch_system import Constraint, SwitchSystem, Wire
 
-def create_xor(
-    solver: SwitchSystem,
-    wires: list[Wire],
-    prefix: str
-) -> Wire:
+
+def create_xor(solver: SwitchSystem, wires: list[Wire], prefix: str) -> Wire:
     output = Wire(f"{prefix}.out", k=1)
     coefficients = {}
     for wire in wires:
-        coefficients[wire] = (coefficients.get(wire, 0) + 1 ) % 2
+        coefficients[wire] = (coefficients.get(wire, 0) + 1) % 2
     coefficients = {
-        wire: coefficient
-        for wire, coefficient in coefficients.items()
-        if coefficient != 0
+        wire: coefficient for wire, coefficient in coefficients.items() if coefficient != 0
     }
-    
+
     solver.add_constraint(
         Constraint.AFFINE,
         coefficients=coefficients,
-        constant = 0,
+        constant=0,
         output=output,
     )
     return output
 
-def create_not(
-    solver: SwitchSystem,
-    wire: Wire,
-    prefix: str
-) -> Wire:
+
+def create_not(solver: SwitchSystem, wire: Wire, prefix: str) -> Wire:
     output = Wire(f"{prefix}.out", k=1)
-    one = Wire(f"{prefix}.one", k = 1, value = 1)
+    one = Wire(f"{prefix}.one", k=1, value=1)
     coefficients = {wire: 1, one: 1}
     solver.add_constraint(
         Constraint.AFFINE,
         coefficients=coefficients,
-        constant = 0,
+        constant=0,
         output=output,
     )
     return output
 
-def create_and(
-    solver: SwitchSystem,
-    x: Wire,
-    y: Wire,
-    prefix: str
-):
+
+def create_and(solver: SwitchSystem, x: Wire, y: Wire, prefix: str):
     y_not = create_not(solver, y, f"{prefix}.not")
     z = Wire(f"{prefix}.out", k=1)
     solver.add_constraint(Constraint.SWITCH, a=x, control=y_not, b=z)
@@ -60,12 +48,8 @@ def create_and(
     solver.add_constraint(Constraint.JOIN, a=z, b=z_confirm)
     return z
 
-def create_oblivious_and(
-    solver: SwitchSystem,
-    x: list[Wire],
-    y: list[Wire],
-    prefix: str
-):
+
+def create_oblivious_and(solver: SwitchSystem, x: list[Wire], y: list[Wire], prefix: str):
     alpha = Wire(name=f"{prefix}.alpha", k=1, value=secrets.randbits(1))
     beta = Wire(name=f"{prefix}.beta", k=1, value=secrets.randbits(1))
     gamma = Wire(name=f"{prefix}.gamma", k=1, value=alpha.value * beta.value)
@@ -76,12 +60,8 @@ def create_oblivious_and(
     xy = create_xor(solver, [xyb, bxa, gamma], f"{prefix}.xy")
     return xy
 
-def binary_add(
-    solver: SwitchSystem,
-    a: list[Wire],
-    b: list[Wire],
-    prefix: str
-) -> list[Wire]:
+
+def binary_add(solver: SwitchSystem, a: list[Wire], b: list[Wire], prefix: str) -> list[Wire]:
     if len(a) != len(b):
         raise ValueError("Operands must have matching lengths")
     if any(wire.k != 1 for wire in [*a, *b]):

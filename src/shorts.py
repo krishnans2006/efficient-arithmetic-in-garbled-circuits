@@ -10,69 +10,47 @@ class Short:
         self.a = a
         self.a_bits = a_bits
 
-def short_to_word(
-        solver: SwitchSystem,
-        s: Short,
-        prefix: str
-    ) -> Wire:
-    word =  hot_to_word(solver, s.H, f"{prefix}.word")
-    output = Wire(f"{prefix}.out", k = s.H[0].k)
+
+def short_to_word(solver: SwitchSystem, s: Short, prefix: str) -> Wire:
+    word = hot_to_word(solver, s.H, f"{prefix}.word")
+    output = Wire(f"{prefix}.out", k=s.H[0].k)
     solver.add_constraint(
-        Constraint.AFFINE,
-        coefficients = {word: 1, s.a: -1},
-        constant = 0,
-        output = output
+        Constraint.AFFINE, coefficients={word: 1, s.a: -1}, constant=0, output=output
     )
     return output
 
-def word_to_short( 
-    solver: SwitchSystem,
-    x: Wire,
-    prefix: str
-) -> Short:
-    
+
+def word_to_short(solver: SwitchSystem, x: Wire, prefix: str) -> Short:
+
     k = x.k
     bit_values = [secrets.randbits(1) for _ in range(k)]
     alpha_value = int("".join(str(bit) for bit in bit_values), 2)
-    
-    a = Wire(f"{prefix}.alpha", k = k, value = alpha_value)
+
+    a = Wire(f"{prefix}.alpha", k=k, value=alpha_value)
     alpha_bits = [
-        Wire(f"{prefix}.alpha_bit{i}", k=1, value=bit)
-        for i, bit in enumerate(bit_values)
+        Wire(f"{prefix}.alpha_bit{i}", k=1, value=bit) for i, bit in enumerate(bit_values)
     ]
-    sum = Wire(f"{prefix}.sum", k = x.k)
-    solver.add_constraint(
-        Constraint.AFFINE,
-        coefficients = {x: 1, a: 1},
-        constant = 0,
-        output = sum
-    )
+    sum = Wire(f"{prefix}.sum", k=x.k)
+    solver.add_constraint(Constraint.AFFINE, coefficients={x: 1, a: 1}, constant=0, output=sum)
     return Short(word_to_hot(solver, sum, f"{prefix}.hot"), a, alpha_bits)
 
-def short_to_bin(
-    solver: SwitchSystem,
-    s: Short,
-    prefix: str
-) -> list[Wire]:
+
+def short_to_bin(solver: SwitchSystem, s: Short, prefix: str) -> list[Wire]:
     h_bin = hot_to_bin(solver, s.H, f"{prefix}.h2b")
     output = binary_subtract(solver, h_bin, s.a_bits, f"{prefix}.s2b")
     return output
 
-def bin_to_short(
-    solver: SwitchSystem,
-    x: list[Wire],
-    prefix: str
-) -> Short:
+
+def bin_to_short(solver: SwitchSystem, x: list[Wire], prefix: str) -> Short:
     k = len(x)
     bit_values = [secrets.randbits(1) for _ in range(k)]
     alpha_value = int("".join(str(bit) for bit in bit_values), 2)
 
-    a = Wire(f"{prefix}.alpha", k = k, value = alpha_value)
+    a = Wire(f"{prefix}.alpha", k=k, value=alpha_value)
     alpha_bits = [
-        Wire(f"{prefix}.alpha_bit{i}", k=1, value=bit)
-        for i, bit in enumerate(bit_values)
+        Wire(f"{prefix}.alpha_bit{i}", k=1, value=bit) for i, bit in enumerate(bit_values)
     ]
-    
+
     sum_bits = binary_add(solver, x, alpha_bits, f"{prefix}.add")
     h_bits = bin_to_hot(solver, sum_bits, f"{prefix}.hot")
     if k == 1:
@@ -84,12 +62,8 @@ def bin_to_short(
 
     return Short(h_words, a, alpha_bits)
 
-def short_add(
-    solver: SwitchSystem,
-    x: Short,
-    y: Short,
-    prefix: str
-) -> Short:
+
+def short_add(solver: SwitchSystem, x: Short, y: Short, prefix: str) -> Short:
     if x.a.k != y.a.k:
         raise ValueError("Short operands must have matching widths")
 
@@ -106,12 +80,8 @@ def short_add(
 
     return word_to_short(solver, result, f"{prefix}.result")
 
-def short_subtract(
-    solver: SwitchSystem,
-    x: Short,
-    y: Short,
-    prefix: str
-) -> Short:
+
+def short_subtract(solver: SwitchSystem, x: Short, y: Short, prefix: str) -> Short:
     if x.a.k != y.a.k:
         raise ValueError("Short operands must have matching widths")
 
@@ -128,15 +98,11 @@ def short_subtract(
 
     return word_to_short(solver, result, f"{prefix}.result")
 
-def short_scale(
-    solver: SwitchSystem,
-    x: Short,
-    s: int,
-    prefix: str
-) -> Short:
-    
+
+def short_scale(solver: SwitchSystem, x: Short, s: int, prefix: str) -> Short:
+
     x_word = short_to_word(solver, x, f"{prefix}.x")
-    
+
     result = Wire(f"{prefix}.scaled", k=x_word.k)
     solver.add_constraint(
         Constraint.AFFINE,
@@ -146,12 +112,8 @@ def short_scale(
     )
     return word_to_short(solver, result, f"{prefix}.scaledword")
 
-def short_mul(
-    solver: SwitchSystem,
-    x: Short,
-    y: Short,
-    prefix: str
-) -> Short:
+
+def short_mul(solver: SwitchSystem, x: Short, y: Short, prefix: str) -> Short:
     hx, alpha = x.H, x.a
     hy, beta = y.H, y.a
     if x.a.k != y.a.k:
@@ -180,7 +142,7 @@ def short_mul(
         )
         hy_bits.append(bit)
     part2 = half_mul(solver, hy_bits, alpha, f"{prefix}.part2")
-    ab = Wire(f"{prefix}.ab", k = alpha.k, value = alpha.value * beta.value)
+    ab = Wire(f"{prefix}.ab", k=alpha.k, value=alpha.value * beta.value)
     xy = Wire(f"{prefix}.xy", k=x.a.k)
 
     solver.add_constraint(

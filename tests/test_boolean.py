@@ -108,6 +108,7 @@ def test_binary_arithmetic(operation, width, a, b):
 @pytest.mark.parametrize("mask_pair", list(product(range(2), repeat=2)))
 def test_long_carry_and_borrow_chains(operation, mask_pair, monkeypatch):
     from itertools import cycle
+
     masks = cycle(mask_pair)
     monkeypatch.setattr("boolean.secrets.randbits", lambda width: next(masks))
     evaluator = Evaluator()
