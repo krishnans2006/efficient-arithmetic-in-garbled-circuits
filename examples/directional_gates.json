@@ -1,4 +1,5 @@
 {
+  "evaluator_inputs": ["quotient"],
   "wires": [
     {"name": "x", "k": 4},
     {"name": "low", "k": 2},

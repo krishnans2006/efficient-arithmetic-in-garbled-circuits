@@ -1,0 +1,21 @@
+{
+  "backend": "plaintext",
+  "completed_utc": "2026-12-01T17:23:09.136366+00:00",
+  "python": "3.15.0 (main, Oct  9 2026, 11:16:41) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "seed": 20261201,
+  "trials": 30,
+  "max_width": 8,
+  "revision": "60f6f4900e6742b27f3a9f63578406db7751882d",
+  "sha256": {
+    "benchmarks/bench_shorts.py": "8fa71014da68db35bf64db595eecf4ed38c0de44ef9508a927b940d434f43e94",
+    "src/boolean.py": "fde975ff15211ac149a48f46596c59b9f18ccd4309bc1fb21039ccdc2ced8670",
+    "src/cases.py": "084b60445df178cbf3f0f91c28296f4886b5e64eaa8680129f1ed20659a6bd4a",
+    "src/garbling.py": "590af97c98a3b568973d3fec2110e2983b901ebcce9f3ec9ab8a347c2c40c201",
+    "src/helpers.py": "b986e8807ad5987555d096e3d17a3a9254f8df7d269cfd5a23f7c283184c81a5",
+    "src/main.py": "255d720e69f2524a8c71d129199bb00cf0cbb4470ec6986be4bf9d5ecbd98719",
+    "src/shorts.py": "f7fc53670e9c409f301fe8b777ba0b02b81be66cec5de07eb126ac321b6f226d",
+    "src/switch_system.py": "52937bc1aea9c66a61e13d5d1d8e9ca179e614c96feec356eec5cea23e20c442"
+  }
+}

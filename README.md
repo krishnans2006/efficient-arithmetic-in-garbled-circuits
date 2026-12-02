@@ -17,8 +17,13 @@ Install [uv](https://docs.astral.sh/uv/) and run:
 
 ```sh
 uv sync
+uv run python -c "import oqs"
 uv run pytest
 ```
+
+The `import oqs` step loads the native library used by the OT tests. On a fresh
+machine the wrapper may download and build liboqs once, which requires Git,
+CMake, and a C compiler. Running this step separately shows its build output.
 
 ## JSON test cases
 

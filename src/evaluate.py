@@ -12,7 +12,10 @@ from labels import (
     read_label,
     reduce_label,
     switch_offset,
+    unpack_label
 )
+from ot import ot_receive
+
 from switch_system import Constraint, Wire
 
 
@@ -86,25 +89,35 @@ def _propagate_labels(
             return
 
 
-def evaluate(circuit, garbled: bytes, inputs: dict[str, int | None]) -> dict[str, int | None]:
+def evaluate(circuit, garbled: bytes, inputs: dict[str, int | None], send, recv) -> dict[str, int | None]:
     system, wires, outputs = build_circuit(circuit)
+    evaluator_inputs = set(circuit["evaluator_inputs"])
+    for name in inputs:
+        if name not in evaluator_inputs:
+            raise ValueError(f"{name!r} is not a declared evaluator input")
     set_inputs(wires, inputs)
     stream = BytesIO(garbled)
 
-    # Read the selected input labels and the pairs provided in place of OT
-    active_labels: dict[Wire, Label] = {}
-    for wire in wires.values():
-        has_selected_label = stream.read(1) == b"\x01"
-        if has_selected_label:
+    active_labels = {}
+
+    for name, wire in wires.items():
+        marker = stream.read(1)
+
+        if name in evaluator_inputs:
+            if marker != b"\x02":
+                raise ValueError(f"Expected OT for {name}")
+
+            packed = ot_receive(wire.value, 1 << wire.k, send=send, recv=recv)
+            if packed is None or len(packed) != HASH_BYTES * wire.k:
+                raise ValueError(f"OT failed to deliver a valid label for {name}")
+
+            active_labels[wire] = unpack_label(packed, wire.k)
+
+        elif marker == b"\x01":
             active_labels[wire] = read_label(stream, wire.k)
-            continue
 
-        zero_label = read_label(stream, wire.k)
-        one_label = read_label(stream, wire.k)
-        if wire.value is not None:
-            delta = add_scaled(one_label, zero_label, -1, wire.k)
-            active_labels[wire] = add_scaled(zero_label, delta, wire.value, wire.k)
-
+        elif marker != b"\x00":
+            raise ValueError(f"Invalid input marker for {name}")
     # Read the gate material in circuit order, using the gate position as its ID
     switch_control_bits: dict[int, int] = {}
     join_differences: dict[int, Label] = {}

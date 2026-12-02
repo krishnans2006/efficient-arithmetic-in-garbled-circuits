@@ -1,4 +1,5 @@
 {
+  "evaluator_inputs": ["h0", "h1", "h2", "h3"],
   "wires": [
     {"name": "h0", "k": 1},
     {"name": "h1", "k": 1},

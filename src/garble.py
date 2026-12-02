@@ -74,22 +74,36 @@ def garble(circuit, inputs: dict[str, int | None]) -> bytes:
 
     material = bytearray()
 
-    # Encode the input labels before writing the gate material
-    for wire in wires.values():
-        zero_label = zero_labels[wire]
-        value = wire.value
-        if value is None:
-            # TODO: Use OT
-            # For now, send the labels for both 0 and 1
-            one_label = add_scaled(zero_label, delta, 1, wire.k)
-            material.append(0)
-            material.extend(pack_label(zero_label, wire.k))
-            material.extend(pack_label(one_label, wire.k))
-        else:
-            active_label = add_scaled(zero_label, delta, value, wire.k)
-            material.append(1)
-            material.extend(pack_label(active_label, wire.k))
+    evaluator_inputs = set(circuit["evaluator_inputs"])
+    if evaluator_inputs.difference(wires):
+        raise ValueError("Unknown evaluator input wire")
+    if evaluator_inputs.intersection(inputs):
+        raise ValueError("Garbler supplied an evaluator input")
 
+    ot_tables = []
+
+    for name, wire in wires.items():
+        zero = zero_labels[wire]
+
+        if name in evaluator_inputs:
+            if wire.value is not None:
+                raise ValueError(f"Evaluator input {name} has a public value")
+
+            material.append(2)
+            messages = [
+                pack_label(add_scaled(zero, delta, x, wire.k), wire.k)
+                for x in range(1 << wire.k)
+            ] # prepare OT messages
+            ot_tables.append(messages)
+
+        elif wire.value is not None:
+            material.append(1)  # one active label follows
+            active = add_scaled(zero, delta, wire.value, wire.k)
+            material.extend(pack_label(active, wire.k))
+
+        else:
+            material.append(0)  # no initial label for this wire
+            
     # One control bit per switch and one label difference per join
     for kind, *arguments in system.constraints:
         if kind == Constraint.SWITCH:
@@ -107,4 +121,4 @@ def garble(circuit, inputs: dict[str, int | None]) -> bytes:
             active_label = add_scaled(zero_labels[wire], delta, value, wire.k)
             material.extend(output_hash(active_label, wire.k, output_id))
 
-    return bytes(material)
+    return bytes(material), ot_tables
