@@ -60,16 +60,24 @@
           packages = [
             virtualenv
             pkgs.uv
+
+            # Report (Typst)
+            pkgs.typst
+            pkgs.tinymist
           ];
 
           env = {
             UV_NO_SYNC = "1";
             UV_PYTHON = pythonSet.python.interpreter;
             UV_PYTHON_DOWNLOADS = "never";
+
+            # Typst root override
+            TYPST_ROOT = ".";
           };
 
           shellHook = ''
             unset PYTHONPATH
+            unset SOURCE_DATE_EPOCH  # (Typst)
           '';
         };
       }
