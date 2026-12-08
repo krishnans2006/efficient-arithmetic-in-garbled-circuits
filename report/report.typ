@@ -74,21 +74,45 @@ In 2024, Heath used switch systems to connect this technique with arithmetic wir
 
 = Preliminaries
 
-== #lorem(5)
+== Boolean Circuits
 
-#lorem(50)
+=== Arithmetic Operations in Boolean Circuits
+
+=== Karatsuba's Algorithm
+
+== Garbled Circuits
+
+@FOCS:Yao86.
+
+== Free XOR
+
+@ICALP:KolSch08.
+
+== "Two Halves Make a Whole"
+
+@EC:ZahRosEva15.
 
 = Theoretical Background
 
-== Definitions
+== Switch Systems
 
-#lorem(50)
+Subsections on various gates
+
+== Arithmetic Operations in Switch Systems
+
+== Short Integers
+
+== Switch System Complexity
 
 = Implementation
 
-== #lorem(5)
+== Hash Function
 
-#lorem(50)
+== Garbling
+
+== Evaluation
+
+== Representing Arithmetic
 
 = Benchmarks
 
