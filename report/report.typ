@@ -2,9 +2,9 @@
 #import "@preview/simple-plot:0.3.0": plot, scatter
 
 #show: template.with(
-  title: "Efficient Arithmetic in Garbled Circuits: An Implementation",
+  title: [Efficient Arithmetic in Garbled Circuits: \ An Implementation],
   author: "Krishnan Shankar, Joseph Jiang",
-  date: datetime(month: 12, day: 8, year: 2026),
+  date: datetime(month: 12, day: 9, year: 2026),
   abstract: [
     #lorem(100)
   ],
