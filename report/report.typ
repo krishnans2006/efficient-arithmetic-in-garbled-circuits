@@ -78,15 +78,23 @@ In 2024, Heath used switch systems to connect this technique with arithmetic wir
 
 #lorem(50)
 
-= High-Level Overview
+= Theoretical Background
 
 == Definitions
 
 #lorem(50)
 
-= Technical Details <details>
+= Implementation
 
 == #lorem(5)
+
+#lorem(50)
+
+= Benchmarks
+
+== #lorem(5)
+
+#lorem(50)
 
 = Conclusion
 
