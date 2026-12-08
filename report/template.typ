@@ -26,6 +26,8 @@
     numbering: "1.1.1 ",
   )
 
+  set cite(style: "alphanumeric")
+
   show heading: set block(
     above: 1.8em,
     below: 1.2em,
@@ -147,7 +149,7 @@
   bibliography(
     bytes(("abbrev0.bib", "crypto_crossref.bib", "custom.bib").map(read).join("\n")),
     title: "References",
-    style: "springer-lecture-notes-in-computer-science",
+    style: "association-for-computing-machinery",
   )
 }
 
