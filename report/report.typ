@@ -405,11 +405,27 @@ We note that $"word-to-short"$ accounts for about $2k-1$ of $4k-1$ bits, which i
 
 = Implementation
 
-== Hash Function
-
 == Garbling
 
 == Evaluation
+
+== Hash Function
+
+To use the properties of Free XOR without compromising security, a circular correlation robust (CCR) hash function must be used for the output wire hashes @ICALP:KolSch08 @EC:Heath24. To understand why, recall that the zero and one labels of a wire are related by a global offset $Delta$. An important property of the hash function is that correlated inputs must not produce correlated outputs.
+
+For example, let $H$ be the chosen hash function, and let $X$ be the zero label of a wire. A typical operation in such a garbled circuit is to send the evaluator hashes of both the zero and one labels of a wire, $H(X)$ and $H(X + Delta)$. In fact, this exact technique is used for the output wires in this construction, allowing the adversary to derive the plaintext value of the wire by matching the hash of the label they hold with one of the two hashes sent by the garbler.
+
+In such scenarios, it is crucial that the hash function does not leak any information about the input labels. For example, if an adversary knows that the two hashes they hold are $H(X)$ and $H(X + Delta)$, they must not be able to deduce any information about $X$ or $Delta$. Similarly, given two hashes $H(X)$ and $H(Y)$, the adversary must not be able to determine (with non-negligible probability) whether $X$ and $Y$ are related by the global offset $Delta$.
+
+More formally, consider the following two oracles:
+- Oracle 1: Sample $X <- {0, 1}^lambda$ and return $H(X)$ and $H(X + Delta)$.
+- Oracle 2: Sample $X, Y <- {0, 1}^lambda$ independently and return $H(X)$ and $H(Y)$.
+
+Given oracle access to one of these two oracles, an adversary (an arbitrary probabilistic polynomial-time algorithm) must not be able to distinguish which oracle they are interacting with, except with negligible probability. In other words, the adversary should not be able to determine whether the two hashes they receive are correlated (from Oracle 1) or independent (from Oracle 2).
+
+A CCR hash function guarantees this security property, among other stricter security properties which are also necessary for use with global offsets. Therefore, it is important to use a CCR hash function in the implementation to preserve the security of the garbled circuit construction.
+
+To meet this requirement, the implementation uses AES-128 TMMO (a block cipher). This construction was proposed and proven to meet the requirements of a CCR hash function in @SP:GKWY20.
 
 == Representing Arithmetic
 
