@@ -431,10 +431,49 @@ To meet this requirement, the implementation uses AES-128 TMMO (a block cipher).
 
 = Benchmarks
 
-== Garbled Multiplication Bit Allocation
+== Join-Width Paper Alignment
 
+#figure(
+  image("/assets/image-3.png"),
+) <fig-join-width>
 
+To ensure our implementation was faithful to the paper's cited $4k - 1$ join width, we instrumented short multiplication to count the bits joined for operand widths $k = 2$ through $8$. As @fig-join-width shows, the measured join width matches the prediction exactly at every width, from $7$ bits at $k = 2$ to $31$
+bits at $k = 8$, increasing by $4$ bits per added bit of operand width.
 
+== Garbled Material With Conversion
+
+#figure(
+  image("/assets/image.png"),
+) <fig-conversion>
+
+One benchmark we measured was the amount of garbled material reduced when delaying the conversion from a word to a short. As shown in @fig-conversion, the amount of garbled material was significantly higher when converting after every operation for both $4$ and $8$ bits. As expected, when the number of terms in the dot product increases, the gap widens heavily until it is double the amount of garbled material.
+
+== Garbled Material Usage
+
+#image("/assets/image-2.png")
+
+We measured a circuit in which the garbler and evaluator each supplied one private word and the evaluator decoded their product modulo $2^k$. We accounted for every byte of serialized garbled material and measured the input oblivious transfer (OT) separately. The parties shared the circuit description in advance.
+
+At $8$ bits, the join count predicts the size of the join differences exactly. With a 128-bit security parameter, each joined bit requires 16 bytes of label difference, so 61 joined bits account for 976 bytes.
+The complete garbled material occupied 13,353 bytes. Thus, join differences accounted for 7.3% of what our garbler serialized.
+
+Two features of our implementation explain most of the remaining material. First, the serializer writes a one-byte marker for every wire, including wires that carry no initial label. These markers occupied 4,239 bytes. Second, the decoder stores a 16-byte digest for each possible output word. An eight-bit output has 256 possible values, giving a 4,096-byte decoding table. Together, wire markers and output decoding accounted for 62.4% of the garbled material. The serializer also used 2,042 bytes for switch controls. Packing the same controls into consecutive bits would require 256 bytes, a projected saving of 1,786 bytes for this circuit.
+
+Input delivery was the largest communication cost. The evaluator's eight-bit input selected one of 256 possible labels through OT. Requests and replies for that transfer totaled 618,528 bytes, bringing the measured application payload to 631,881 bytes. This breakdown explains why reducing join width can have a small effect on total communication when inputs are delivered through our word-level OT.
+
+== Switch Offset Reuse
+
+#image("/assets/image-1.png")
+
+One inefficient we discovered was through repeated computation of a switch's offset. Our garbled evaluator can visit a switch several times as it discovers new wire labels, and for a given switch, the control label, gate identifier, and wire width determine its offset. The offset is a function of those variables, and therefore doesn't need to be computed more than once when the necessary values are computed. We benchmarked how much evaluator time was spent repeating this computation.
+
+For each width from 2 through 8 bits, we ran six measured pairs after one warm-up pair. Each pair used a fresh garbling. We evaluated that same garbling once with ordinary offset computation and once with a
+fresh cache, alternating which condition ran first. Both runs received the same active input label and decoded the output. Timing covered evaluator reconstruction, label propagation, and decoding. We supplied the input label locally to isolate evaluation time from OT.
+
+At four bits, the median evaluation time fell from 246 ms to 84 ms. At $8$ bits, it fell from 14.12 s to 2.70 s, with a median paired speedup of 5.22 times. The increase at higher bits is likely due to a much higher frequency of request counts. At $8$ bits, the evaluator needed 2,016 distinct offsets but requested previously computed offsets another 73,498 times per evaluation.
+
+Because the evaluator retains the offsets until the evaluation finishes, reuse does consume memory over time. We measured this cost in a separate replay so allocation tracing would not affect the timings. At $8$ bits, constructing the cache reached a peak of 2.23 MiB in traced Python allocations. On our implementation, that additional memory reduced local evaluation time while leaving the circuit and its
+transmitted bytes unchanged.
 = Conclusion
 
 #lorem(50)
