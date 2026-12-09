@@ -1,5 +1,7 @@
 #import "template.typ": bigeq, template
 #import "@preview/simple-plot:0.3.0": plot, scatter
+#import "@preview/cetz:0.3.4": draw
+#import "@preview/circuiteria:0.2.1": circuit, element, gates, wire
 
 #show: template.with(
   title: [Efficient Arithmetic in Garbled Circuits: \ An Implementation],
@@ -76,15 +78,146 @@ In 2024, Heath used switch systems to connect this technique with arithmetic wir
 
 == Boolean Circuits
 
+Boolean circuits are a model of computation that represents arbitrary functions of inputs using boolean logic gates. More specifically, the circuit forms a directed acyclic graph (dag) where each node is a gate and each edge is a wire---this ensures that the circuit has no cycles. The circuit is evaluated by assigning boolean values to the input wires and propagating those values through the gates to compute the output(s).
+
+In the context of garbled circuits (described later in @gc), the focus is typically on boolean circuits that only use AND, XOR, and NOT gates. These gates are sufficient to represent any boolean function (they are functionally complete). Additionally, circuit complexity is often measured by the number of AND gates, since XOR and NOT gates are considered "free" in the context of garbled circuits (see @free_xor).
+
 === Arithmetic Operations in Boolean Circuits
+
+Often, the inputs and outputs of a circuit are not just single bits, but rather multi-bit integers. Additionally, the goal may be to perform arithmetic operations on these integers, such as addition or multiplication, instead of boolean operations on individual bits. Such operations are the focus of this report.
+
+To start, we note that a $k$-bit integer can be represented as a vector of $k$ boolean values, where each value corresponds to a bit in the binary representation of the integer. For example, the integer 5 can be represented as $101$, with $k = 3$. Because boolean circuits are complete, any deterministic function can be represented as a boolean circuit, including arithmetic operations. Therefore, the main question is not whether it is possible to compute arithmetic operations in a boolean circuit, but rather how efficiently these operations can be represented and computed.
+
+For example, a primitive construction for addition is a ripple-carry adder, which uses a series of XOR and AND gates to compute the sum of two $k$-bit integers. An example construction for $k = 2$ is shown in @rca.
+
+#figure(
+  circuit(length: 12pt, {
+    import gates: iec-gate
+
+    // Bit 0
+    iec-gate(id: "s0", x: 4.4, y: 0, w: 1.2, h: 1.2, symbol: $⊕$)
+    iec-gate(id: "c1", x: 4.4, y: -2.5, w: 1.2, h: 1.2, symbol: $∧$)
+
+    wire.stub("s0-port-in0", "west", name: $a_0$, length: 4.4)
+    wire.stub("s0-port-in1", "west", name: $b_0$, length: 4.4)
+    wire.wire("a0-carry", ((2.5, 0.9), "c1-port-in0"), style: "zigzag", zigzag-ratio: 0%)
+    wire.wire("b0-carry", ((1.5, 0.3), "c1-port-in1"), style: "zigzag", zigzag-ratio: 0%)
+    wire.intersection((2.5, 0.9))
+    wire.intersection((1.5, 0.3))
+    wire.stub("s0-port-out", "east", name: $s_0$, length: 0.8)
+
+    // Bit 1
+    iec-gate(id: "p1", x: 4.4, y: -6.2, w: 1.2, h: 1.2, symbol: $⊕$)
+    iec-gate(id: "g1", x: 4.4, y: -9.9, w: 1.2, h: 1.2, symbol: $∧$)
+    iec-gate(id: "s1", x: 9.4, y: -5.9, w: 1.2, h: 1.2, symbol: $⊕$)
+    iec-gate(id: "t1", x: 9.4, y: -8.4, w: 1.2, h: 1.2, symbol: $∧$)
+    iec-gate(id: "c2", x: 13.4, y: -9.6, w: 1.2, h: 1.2, symbol: $∨$)
+
+    wire.stub("p1-port-in0", "west", name: $a_1$, length: 4.4)
+    wire.stub("p1-port-in1", "west", name: $b_1$, length: 4.4)
+    wire.wire("a1-generate", ((2.5, -5.3), "g1-port-in0"), style: "zigzag", zigzag-ratio: 0%)
+    wire.wire("b1-generate", ((1.5, -5.9), "g1-port-in1"), style: "zigzag", zigzag-ratio: 0%)
+    wire.intersection((2.5, -5.3))
+    wire.intersection((1.5, -5.9))
+
+    wire.wire("carry-1", ("c1-port-out", "s1-port-in0"), style: "zigzag", zigzag-ratio: 52.63%)
+    wire.wire("carry-propagate", ("carry-1.zag", "t1-port-in0"), style: "zigzag", zigzag-ratio: 0%)
+    wire.intersection("carry-1.zag")
+    draw.content(("carry-1.zig", 50%, "carry-1.zag"), anchor: "west", padding: 3pt, $c_1$)
+    wire.wire("propagate-sum", ("p1-port-out", "s1-port-in1"))
+    wire.wire("propagate-carry", ((6.4, -5.6), "t1-port-in1"), style: "zigzag", zigzag-ratio: 0%)
+    wire.intersection((6.4, -5.6))
+    wire.wire("carry-term", ("t1-port-out", "c2-port-in0"), style: "zigzag", zigzag-ratio: 42.86%)
+    wire.wire("generate-term", ("g1-port-out", "c2-port-in1"))
+    wire.stub("s1-port-out", "east", name: $s_1$, length: 0.8)
+    wire.stub("c2-port-out", "east", name: $c_2$, length: 0.8)
+  }),
+  caption: [
+    Two-bit ripple-carry adder.
+  ],
+) <rca>
+
+Similarly, a primitive construction for multiplication represents the schoolbook algorithm in a ripple-carry array multiplier. An example construction for $k = 3$ is shown in @rcm.
+
+#figure(
+  circuit(length: 22pt, {
+    element.block(id: "r1w1", x: 7.63, y: -0.37, w: 0.74, h: 0.74, radius: 0, name: $+$)
+    element.block(id: "r1w2", x: 5.63, y: -0.37, w: 0.74, h: 0.74, radius: 0, name: $+$)
+    element.block(id: "r2w2", x: 5.63, y: -2.37, w: 0.74, h: 0.74, radius: 0, name: $+$)
+    element.block(id: "r2w3", x: 3.63, y: -2.37, w: 0.74, h: 0.74, radius: 0, name: $+$)
+    element.block(id: "r3w3", x: 3.63, y: -4.37, w: 0.74, h: 0.74, radius: 0, name: $+$)
+    element.block(id: "r3w4", x: 1.63, y: -4.37, w: 0.74, h: 0.74, radius: 0, name: $+$)
+
+    // Partial products.
+    wire.wire("partial-a1b0", ((8, 1.1), "r1w1.north"), directed: true)
+    draw.content("partial-a1b0.start", anchor: "south", padding: 2pt, $a_1 b_0$)
+    wire.wire("partial-a2b0", ((6, 1.1), "r1w2.north"), directed: true)
+    draw.content("partial-a2b0.start", anchor: "south", padding: 2pt, $a_2 b_0$)
+    wire.wire("partial-a2b1", ((4, -0.9), "r2w3.north"), directed: true)
+    draw.content("partial-a2b1.start", anchor: "south", padding: 2pt, $a_2 b_1$)
+    wire.wire("partial-a2b2", ((2, -2.9), "r3w4.north"), directed: true)
+    draw.content("partial-a2b2.start", anchor: "south", padding: 2pt, $a_2 b_2$)
+    wire.wire("partial-a0b1", ((8.56, 0.56), "r1w1.north-east"), directed: true)
+    draw.content("partial-a0b1.start", anchor: "south", padding: 2pt, $a_0 b_1$)
+    wire.wire("partial-a1b1", ((6.56, 0.56), "r1w2.north-east"), directed: true)
+    draw.content("partial-a1b1.start", anchor: "south", padding: 2pt, $a_1 b_1$)
+    wire.wire("partial-a0b2", ((6.56, -1.44), "r2w2.north-east"), directed: true)
+    draw.content("partial-a0b2.start", anchor: "south", padding: 2pt, $a_0 b_2$)
+    wire.wire("partial-a1b2", ((4.56, -1.44), "r2w3.north-east"), directed: true)
+    draw.content("partial-a1b2.start", anchor: "south", padding: 2pt, $a_1 b_2$)
+
+    // Sums go down and carries go left.
+    wire.wire("r1w2-sum", ("r1w2.south", "r2w2.north"), directed: true)
+    wire.wire("r2w3-sum", ("r2w3.south", "r3w3.north"), directed: true)
+    wire.wire("r1w1-carry", ("r1w1.west", "r1w2.east"), directed: true)
+    wire.wire("r2w2-carry", ("r2w2.west", "r2w3.east"), directed: true)
+    wire.wire("r1w2-carry", ("r1w2.west", (4.37, -3.82)), style: "zigzag", zigzag-ratio: 40.5%, directed: true)
+    wire.wire("r2w3-carry", ("r2w3.west", (2.37, -3.82)), style: "zigzag", directed: true)
+    wire.wire("r3w3-carry", ("r3w3.west", (2.37, -4.18)), style: "zigzag", zigzag-ratio: 14.3%, directed: true)
+    wire.wire("zero-r1", ((8.95, 0), "r1w1.east"), directed: true)
+    draw.content("zero-r1.start", anchor: "west", padding: 2pt, $0$)
+    wire.wire("zero-r2", ((6.95, -2), "r2w2.east"), directed: true)
+    draw.content("zero-r2.start", anchor: "west", padding: 2pt, $0$)
+    wire.wire("zero-r3", ((4.95, -4.18), (4.37, -4.18)), directed: true)
+    draw.content("zero-r3.start", anchor: "west", padding: 2pt, $0$)
+
+    wire.wire("product-0", ((10, 1.1), (10, -5.25)), directed: true)
+    draw.content("product-0.start", anchor: "south", padding: 2pt, $a_0 b_0$)
+    draw.content("product-0.end", anchor: "north", padding: 2pt, $P_0$)
+    wire.wire("product-1", ("r1w1.south", (8, -5.25)), directed: true)
+    draw.content("product-1.end", anchor: "north", padding: 2pt, $P_1$)
+    wire.wire("product-2", ("r2w2.south", (6, -5.25)), directed: true)
+    draw.content("product-2.end", anchor: "north", padding: 2pt, $P_2$)
+    wire.wire("product-3", ("r3w3.south", (4, -5.25)), directed: true)
+    draw.content("product-3.end", anchor: "north", padding: 2pt, $P_3$)
+    wire.wire("product-4", ("r3w4.south", (2, -5.25)), directed: true)
+    draw.content("product-4.end", anchor: "north", padding: 2pt, $P_4$)
+    wire.wire(
+      "product-5",
+      ("r3w4.west", (0, -5.25)),
+      directed: true,
+      style: "zigzag",
+      zigzag-dir: "horizontal",
+      zigzag-ratio: 0%,
+    )
+    draw.content("product-5.end", anchor: "north", padding: 2pt, $P_5$)
+  }),
+  caption: [
+    Three-bit ripple-carry array multiplier with partial products supplied as inputs, and ripple-carry adders used as black boxes.
+  ],
+) <rcm>
+
+Notably, the number of AND gates in a ripple-carry array multiplier grows quadratically with the number of bits $k$---this is because each bit of one integer must be multiplied by each bit of the other integer to form the partial products. This is the key inefficiency that @EC:Heath24 addresses with his construction.
 
 === Karatsuba's Algorithm
 
-== Garbled Circuits
+For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be used to reduce the complexity of multiplying two integers. The algorithm uses a divide-and-conquer approach to reduce the number of multiplications needed. Specifically, it uses a constant three multiplications per level, while halving the number of bits at each level. This results in a complexity of $O(k^(log_2(3)))$, which is a significant improvement over the $O(k^2)$ complexity of schoolbook multiplication. Similarly, other modern multiplication algorithms further reduce this theoretical complexity; however, they are not enough to reach the linear complexity achieved in @EC:Heath24.
+
+== Garbled Circuits <gc>
 
 @FOCS:Yao86.
 
-== Free XOR
+== Free XOR <free_xor>
 
 @ICALP:KolSch08.
 

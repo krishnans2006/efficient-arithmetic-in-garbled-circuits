@@ -107,7 +107,7 @@
     ]
   }
 
-  show figure: set block(breakable: true)
+  show figure: set block(spacing: 2em, breakable: false)
 
   let cover_page = align(center)[
     #v(3.9em)
