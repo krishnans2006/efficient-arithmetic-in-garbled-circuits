@@ -274,7 +274,7 @@ Using these intermediate secret shares and the known value $[alpha dot beta]$, t
 
 = Theoretical Background
 
-== Switch Systems
+== Switch Systems <switch_systems>
 
 Heath represents arithmetic computations not with Boolean circuits, but rather with the novel switch system design. In a switch system, each wire holds a value modulo $2^k$, and each gate represents a relationship among its wires, distinguished by a nonce or gate ID $nu$. Notably, certain gates in a switch system allow for backwards computation. If a gate contains $3$ wires $x,y,z$ such that $[x + y = z]_(2^k)$, knowing the values of any $2$ wires allows the evaluator to deduce the final wire's value @EC:Heath24.
 
@@ -407,7 +407,42 @@ We note that $"word-to-short"$ accounts for about $2k-1$ of $4k-1$ bits, which i
 
 == Garbling
 
-== Evaluation
+The garbling procedure is the most complex part of the implementation. It can be broken down into five main steps.
+
+=== Assign Zero Labels
+
+As noted in @free_xor, each wire has a zero label $X$ and a one label $X + Delta$. Since the offset $Delta$ is global, it suffices for the garbler to sample a single random $Delta$ at the start, and just assign zero labels to each wire.
+
+The procedure for assigning zero labels is as follows:
++ Initialize input gates with uniformly random zero labels
++ Sort the gates in topological order
++ For each gate, use the gate's function to compute the output wire's zero label from the input wires' zero labels
+
+The topological sort ensures that the zero labels of the input wires are always assigned before the gate is processed; this allows the output wire's zero label to be computed straightforwardly.
+
+=== Assign Active Labels
+
+As noted in @switch_systems, the gates in a switch system act as constraints on the values of their input and output wires. Therefore, for the system to be well-defined, enough information must be provided to the evaluator to allow it to solve the whole system (as detailed in @evaluation).
+
+In other words, in a garbled circuit, inputs may be known by either the garbler or the evaluator. For inputs known by the garbler, and for constant values, the garbler must provide the evaluator with the active labels of the corresponding wires. If this information is not provided, the evaluator will not be able to solve the system and compute the output.
+
+This step is fairly straightforward. The garbler simply picks the right active label for each input wire and sends it to the evaluator.
+
+=== Transfer Evaluator Input Labels
+
+In addition to the garbler's inputs (and constants), the evaluator also has its own inputs. These inputs must be translated into labels on the corresponding wires. The procedure for this step closely mirrors the procedure for standard boolean circuits: the garbler and evaluator engage in an oblivious transfer (OT) protocol.
+
+Specifically, the garbler prepares a pair of labels for each evaluator input wire, one for the zero label and one for the one label. The evaluator then uses its input value to select the corresponding label without revealing its input to the garbler.
+
+=== Send Garbled Material
+
+Once the garbler has assigned zero labels, active labels, and transferred the evaluator's input labels, it can send the remaining garbled material to the evaluator. This information differs for each type of gate, and is detailed in @switch_systems. The implementation saves this information into a binary file, which is then sent to the evaluator.
+
+=== Send Output Wire Hashes
+
+Finally, the garbler sends the hashes of the output wire labels to the evaluator. Specifically, for each output wire $z$ with zero label $Z$, the garbler sends $H(Z)$ and $H(Z + Delta)$. Once the evaluator has computed the active label of the output wire, it can compute the hash of that label and compare it to the two hashes sent by the garbler. Only one of the two hashes will match, and the other will appear uniformly random. This allows the evaluator to determine the plaintext value of the output wire.
+
+== Evaluation <evaluation>
 
 == Hash Function
 
