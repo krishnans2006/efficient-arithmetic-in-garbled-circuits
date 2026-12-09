@@ -1,0 +1,42 @@
+{
+  "completed_utc": "2026-12-09T08:20:49.167315+00:00",
+  "revision": "247e73626c1ccf2c0f9bfcae8691a8d96ebfd359",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.15.0 (main, Oct  9 2026, 11:16:41) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "processor": "arm",
+  "trials_per_width": 6,
+  "offset_seed": 1209,
+  "dot_product_seed": 20261203,
+  "security_bits": 128,
+  "kem": "ML-KEM-768",
+  "gate_hash": "AES-128 TMMO",
+  "liboqs": "0.16.0",
+  "dependencies": {
+    "cryptography": "51.0.0",
+    "modularot": "0.1.0"
+  },
+  "gnuplot": "gnuplot 6.0 patchlevel 5",
+  "sha256": {
+    "src/boolean.py": "3e9f0060b117ec92e7178e28b700645daccfe7f803846bc78403d75148f8a0fc",
+    "src/cases.py": "084b60445df178cbf3f0f91c28296f4886b5e64eaa8680129f1ed20659a6bd4a",
+    "src/evaluate.py": "11a87473c0fe1c460f3aecc560f260df959c092550b5be9c024fd197ec7090df",
+    "src/garble.py": "c93ec9884cb843736d6ac43d7b26ff8b9380a451af8d9d2951dd150c392589b3",
+    "src/hash.py": "84c2a341717a3372ad5f7ee55f401d6f3758904a88b0a5680d6c73f726c53f4b",
+    "src/helpers.py": "827fbf4ad19889bab90b90fffa444fd26975595c07f24bfc3bd57763fa2727c0",
+    "src/labels.py": "c1e4d7cbacab52b415c9c54edf1623f610463e776b27f1853355f9ffc9c3d2fb",
+    "src/main.py": "ed90e7e9251dca09dc55afd602613f0bbccd1a3deeb896fdcd15e99fe699bc4f",
+    "src/ot.py": "ab02c61238f9b8c4ce5e1a3615ba6f47d8de7da8182a2317e4623d992d71c693",
+    "src/short_circuits.py": "8a51832eac5db02df2aba8e79e81a5d09b99746b04f536480856b6454db09e9a",
+    "src/shorts.py": "6be626c9899635862d4be8f5c9fb94d94349bd4fbc00366cf3efd67d1f98654c",
+    "src/switch_system.py": "7033305c7da52e43ed59f9fb06805d54257c57bbf33e1dda29b0e6302e4463f4",
+    "uv.lock": "a58120c3ea2e54513fb244150d3c65a0d26d7a734e3bbd55b75a41d65273690a",
+    "benchmarks/bench_shorts.py": "8fa71014da68db35bf64db595eecf4ed38c0de44ef9508a927b940d434f43e94",
+    "benchmarks/bench_material_breakdown.py": "7b17f68c4497dc28c195b09aae508164f430b835b525f56b1437029363c9abf4",
+    "benchmarks/bench_offset_tradeoff.py": "ef347d0fff472d62178224c6a09bd1487cabb743d7b1e27c82e7faad03d8d0f2",
+    "benchmarks/bench_dot_material.py": "ba7babf81429cd439e8c011a4e4c31bce880092d7d3a5cf26ec3790f2691f005",
+    "benchmarks/study_session.py": "68c3df7800e1c4261aedb4c30e76682fd6872e7d69c2e4d32375576abfc08dfa",
+    "benchmarks/multiplication_study.gp": "ef81f9d809dfb08d131b145c3894d5cb15d116b7210a0c4e68963dbdec544900",
+    "benchmarks/run_multiplication_study.py": "ddf0a592322bd5eb8dabbb93ba3a530b055510fcc831b54e9ce1ccc06bc9df4e"
+  }
+}

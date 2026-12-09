@@ -22,6 +22,11 @@ def build_short_circuit(operation: str, k: int, *, factor: int = 3) -> tuple[dic
         result = binary[operation](system, x, y, "op")
     output = short_to_word(system, result, "result")
 
+    return export_circuit(system, ["x"], output)
+
+
+def export_circuit(system: SwitchSystem, evaluator_inputs: list[str], output: Wire) -> tuple[dict, dict]:
+    """Serialize a word-output circuit and separate its garbler-supplied wire values."""
     wires = sorted(system.wires, key=lambda wire: wire.name)
     if len({wire.name for wire in wires}) != len(wires):
         raise ValueError("Generated short circuit contains duplicate wire names")
@@ -53,7 +58,7 @@ def build_short_circuit(operation: str, k: int, *, factor: int = 3) -> tuple[dic
     circuit = {
         "wires": [{"name": w.name, "k": w.k} for w in wires],
         "constraints": constraints,
-        "evaluator_inputs": ["x"],
+        "evaluator_inputs": list(evaluator_inputs),
         "outputs": [output.name],
     }
     return circuit, private

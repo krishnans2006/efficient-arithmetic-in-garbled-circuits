@@ -1,5 +1,7 @@
 # Short arithmetic benchmarks
 
+The [multiplication study](results/multiplication-study/README.md) includes report-ready figures on serialized bytes, offset cache time and memory, and conversion placement in private dot products.
+
 The [garbled short-arithmetic results](results/garbled-shorts-d70f64a/README.md) cover private word inputs, real OT, and decoded outputs for addition, subtraction, public scaling, and multiplication.
 
 ## Plaintext baseline
