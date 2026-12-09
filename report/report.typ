@@ -219,11 +219,45 @@ For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be 
 
 == Free XOR <free_xor>
 
-@ICALP:KolSch08.
+As initially described in @ICALP:KolSch08, the XOR operation can be computed for "free" in certain garbled circuit constructions. Specifically, Free XOR requires that the labels for the two possible values of a wire are related by a fixed global offset $Delta$. In other words, the zero label for a wire $x$ is $X$ (a base label), and the one label is $X ⊕ Delta$.
+
+Given such a construction of wire labels, it can be seen that when evaluating an XOR gate with input wires $x$ and $y$, if the wires hold identical values, the offsets cancel out. This is shown in @free_xor_table.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto),
+    align: center + horizon,
+    table.header(
+      table.cell(colspan: 2)[$x$],
+      table.cell(colspan: 2)[$y$],
+      [$z = x ⊕ y$],
+      [*Actual*], [*Label*], [*Actual*], [*Label*], [*Label*],
+    ),
+    [$0$], [$X$], [$0$], [$Y$], [$X ⊕ Y$],
+    [$0$], [$X$], [$1$], [$Y ⊕ Delta$], [$X ⊕ Y ⊕ Delta$],
+    [$1$], [$X ⊕ Delta$], [$0$], [$Y$], [$X ⊕ Y ⊕ Delta$],
+    [$1$], [$X ⊕ Delta$], [$1$], [$Y ⊕ Delta$], [$X ⊕ Y$],
+  ),
+  caption: [
+    Truth table for XOR gate with global offset $Delta$.
+  ],
+) <free_xor_table>
+
+In other words, if the output wire of the XOR gate is assigned the zero label $Z = X ⊕ Y$, then the global offset invariant is maintained, and the evaluator can compute the output label locally without any additional garbled material.
 
 == "Two Halves Make a Whole"
 
-@EC:ZahRosEva15.
+As initially described in @EC:ZahRosEva15, a half AND gate can be constructed to compute the product of two input wires, given that the evaluator knows the plaintext value of one of the input wires. Specifically, when the evaluator knows $a$, $[a]$, and $[b]$, they can use a half gate to compute $[a dot b]$.
+
+Using this half gate construction, we can take advantage of Beaver's multiplication trick @C:Beaver91b, which consumes a Beaver triple $(alpha, beta, gamma = alpha dot beta)$ to re-express a product in terms of two half gates. This is shown in @beaver_trick.
+
+$ [x dot y] = [x xor alpha] dot [y] xor [y xor beta] dot [alpha] xor [alpha dot beta] $ <beaver_trick>
+
+Specifically, $x xor alpha$ and $y xor beta$ are uniformly random, so the garbler can safely reveal them as plaintext to the evaluator. This allows the evaluator to compute two half gates:
+- $[x xor alpha] dot [y]$
+- $[y xor beta] dot [alpha]$
+
+Using these intermediate secret shares and the known value $[alpha dot beta]$, the evaluator can compute $[x dot y]$ with only XOR gates, which are "free" in the Free XOR construction. Thus, the full AND gate can be computed using two half gates, each requiring one ciphertext to be sent to the evaluator.
 
 = Theoretical Background
 
@@ -232,6 +266,8 @@ For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be 
 Subsections on various gates
 
 == Arithmetic Operations in Switch Systems
+
+Explain the adaptation of free XOR to affine gates.
 
 == Short Integers
 

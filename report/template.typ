@@ -94,6 +94,7 @@
   show list.where(tight: true): it => block(spacing: list.spacing * 1.5, breakable: true, it)
   show enum.where(tight: true): it => block(spacing: enum.spacing * 1.5, breakable: true, it)
 
+  set math.equation(numbering: "(1)")
   show math.equation: set block(spacing: 1.25em, breakable: false)
 
   show math.equation: set stack(
@@ -108,6 +109,7 @@
   }
 
   show figure: set block(spacing: 2em, breakable: false)
+  show figure: set math.equation(numbering: none)
 
   let cover_page = align(center)[
     #v(3.9em)
