@@ -8,7 +8,14 @@
   author: "Krishnan Shankar, Joseph Jiang",
   date: datetime(month: 12, day: 9, year: 2026),
   abstract: [
-    #lorem(100)
+    Multiplying two private integers in a garbled Boolean circuit requires communication for the AND gates that form and combine partial products.
+    David Heath’s 2024 construction takes a different approach to short integers. It represents arithmetic as a system of constraints and
+    measures the cost of multiplication by the total width of its join gates. We implemented the short-integer construction in Python, including a
+    constraint solver, garbler, and evaluator. For every operand width $k$ from 2 through 8 bits, our multiplier matched Heath’s prediction of
+    $4k - 1$ joined bits. We also measured how the choice of representation affects a computation built from several multiplications. For a dot
+    product of eight pairs of 8-bit operands, accumulating the products as arithmetic words and converting only the final sum to a short reduced
+    the serialized garbled material by 34.35%. Total protocol communication fell by only 0.64%, because delivering the evaluator’s private inputs
+    through oblivious transfer accounted for most of the bytes exchanged.
   ],
 )
 
@@ -60,13 +67,13 @@ garbled material for multiplying two $k$-bit short integers grows linearly with 
 
 == History
 
-This field includes a foundational set of papers, such as Yao's original proposal of garbled circuits @FOCS:Yao86. In it, Yao created a structure for two parties to evaluate a function with private inputs.
+This field includes a foundational set of papers, such as Yao's original proposal of garbled circuits @FOCS:Yao86. The initial paper created a structure for two parties to evaluate a function with private inputs.
 
 Then, Kolesnikov and Schneider showed that choosing related wire labels lets the evaluator compute a bitwise XOR gate locally @ICALP:KolSch08. Zahur, Rosulek, and Evans later showed how to garble an AND gate with two ciphertexts while retaining Free-XOR  @EC:ZahRosEva15.
 
-Building upon Free-XOR, Ball, Malkin, and Rosulek showed that choosing labels with a specific arithmetic structure can make integer addition free as well as certain arithmetic operations, like multiplication by a public constant, without  @CCS:BalMalRos16.
+Building upon Free-XOR, Ball, Malkin, and Rosulek showed that choosing labels with a specific arithmetic structure can make integer addition free as well as certain arithmetic operations, like multiplication by a public constant, without sending additional garbled material @CCS:BalMalRos16.
 
-In 2021, Heath and Kolesnikov demonstrated that changing the representation of a value can reduce the communication cost when garbling @CCS:HeaKol21. Their construction used a one-hot garbling, where a value $v$ can be converted into a one-hot vector. Their paper showed that using this technique, an evaluator could learn a value masked by the garbler and use the masked intermediate value to build a garbled one-hot outer product.
+In 2021, Heath and Kolesnikov demonstrated that changing the representation of a value can reduce the communication cost when garbling. Their construction used a one-hot garbling, where a value $v$ can be converted into a one-hot vector. Their paper showed that using this technique, an evaluator could learn a value masked by the garbler and use the masked intermediate value to build a garbled one-hot outer product @CCS:HeaKol21.
 
 In 2024, Heath used switch systems to connect this technique with arithmetic wire labels, allowing the circuit to convert between an integer and its one-hot representation @EC:Heath24.
 
@@ -83,7 +90,7 @@ Other practical usages include private neural network inference, such as when se
 
 === Private Biometric Matching
 
-ABY2.0 is a proposed solution for biometric matching that leverages 2PC that computes squared Euclidean distance between feature vectors in order to find the closest match. The distance calculation is just a sum of squared differences between each member of the feature vector, which lends itself handily to efficient arithmetic garbling.
+ABY2.0 is a proposed solution for biometric matching that leverages 2PC that returns the minimum squared Euclidean distance between an input vector and a database of samples. The distance calculation is just a sum of squared differences between each member of the feature vector, which lends itself handily to efficient arithmetic garbling @USENIX:PSSY21.
 
 = Preliminaries
 
@@ -226,7 +233,19 @@ For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be 
 
 == Garbled Circuits <gc>
 
-@FOCS:Yao86.
+A garbled circuit allows two parties, named the garbler and evaluator, to compute a public function on their private inputs @FOCS:Yao86. The garbler represents the function as a boolean circuit, then constructs an encrypted truth table for each gate. Each wire is then given two secret labels, one for value $0$ and one representing value $1$. When evaluating, the evaluator receives the labels corresponding to the garbler's private inputs and receives the correct labels for their own inputs via OT @JC:LinPin09.
+
+For example, consider an AND gate $z <- x dot y$ and it's encrypted truth table. Note that $z$ has output labels $z_0$ and $z_1$.
+
+$
+  & "Enc"(K_x^0, "Enc"(K_y^0, z_0)) \
+  & "Enc"(K_x^0, "Enc"(K_y^1, z_0)) \
+  & "Enc"(K_x^1, "Enc"(K_y^0, z_0)) \
+  & "Enc"(K_x^1, "Enc"(K_y^1, z_1))
+$
+
+The evaluator can only evaluate the row for which it contains the correct incoming labels. In order to obfuscate the values corresponding to labels the evaluator is decrypting with, the garbler can use the point-and-permute optimization with color bits @STOC:BeaMicRog90.
+
 
 == Free XOR <free_xor>
 
