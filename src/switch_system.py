@@ -1,3 +1,4 @@
+from collections import defaultdict, deque
 from enum import Enum
 
 
@@ -89,58 +90,78 @@ class SwitchSystem:
 
 class Evaluator(SwitchSystem):
     def solve(self):
-        while True:
-            changed = False
-            for constraint in self.constraints:
-                match constraint[0]:
-                    case Constraint.JOIN:
-                        a, b = constraint[1:]
+        watchers = defaultdict(list)
+        for gate_id, gate in enumerate(self.constraints):
+            if gate[0] == Constraint.AFFINE:
+                _, coefficients, _, output = gate
+                wires = (*coefficients, output)
+            else:
+                wires = gate[1:]
+    
+            for wire in wires:
+                watchers[wire].append(gate_id)
+    
+        queue = deque(range(len(self.constraints)))
+        queued = set(queue)
+    
+        def assign(wire, value):
+            if wire.set(value):
+                for gate_id in watchers[wire]:
+                    if gate_id not in queued:
+                        queue.append(gate_id)
+                        queued.add(gate_id)
+    
+        while queue:
+            gate_id = queue.popleft()
+            queued.remove(gate_id)
+            constraint = self.constraints[gate_id]
+            match constraint[0]:
+                case Constraint.JOIN:
+                    a, b = constraint[1:]
+                    if a.value is not None:
+                        assign(b,a.value)
+                    if b.value is not None:
+                        assign(a, b.value)
+                case Constraint.SWITCH:
+                    a, control, b = constraint[1:]
+                    c = control.value
+                    if c == 0:
                         if a.value is not None:
-                            changed |= b.set(a.value)
+                            assign(b,a.value)
                         if b.value is not None:
-                            changed |= a.set(b.value)
-                    case Constraint.SWITCH:
-                        a, control, b = constraint[1:]
-                        c = control.value
-                        if c == 0:
-                            if a.value is not None:
-                                changed |= b.set(a.value)
-                            if b.value is not None:
-                                changed |= a.set(b.value)
-                    case Constraint.AFFINE:
-                        coefficients, constant, output = constraint[1:]
+                            assign(a, b.value)
+                case Constraint.AFFINE:
+                    coefficients, constant, output = constraint[1:]
 
-                        modulus = 1 << output.k
-                        unknown = [wire for wire in coefficients if wire.value is None]
+                    modulus = 1 << output.k
+                    unknown = [wire for wire in coefficients if wire.value is None]
 
-                        known_sum = (
-                            constant
-                            + sum(
-                                coefficient * wire.value
-                                for wire, coefficient in coefficients.items()
-                                if wire.value is not None
-                            )
-                        ) % modulus
-                        if len(unknown) == 0:
-                            changed |= output.set(known_sum)
-                        elif len(unknown) == 1 and output.value is not None:
-                            unknown_wire = unknown[0]
-                            coefficient = coefficients[unknown_wire] % modulus
+                    known_sum = (
+                        constant
+                        + sum(
+                            coefficient * wire.value
+                            for wire, coefficient in coefficients.items()
+                            if wire.value is not None
+                        )
+                    ) % modulus
+                    if len(unknown) == 0:
+                        assign(output, known_sum)
+                    elif len(unknown) == 1 and output.value is not None:
+                        unknown_wire = unknown[0]
+                        coefficient = coefficients[unknown_wire] % modulus
 
-                            remainder = (output.value - known_sum) % modulus
-                            inverse = pow(coefficient, -1, modulus)
-                            changed |= unknown_wire.set(remainder * inverse)
-                    case Constraint.MOD:
-                        a, output = constraint[1:]
-                        if a.value is not None:
-                            changed |= output.set(a.value)
+                        remainder = (output.value - known_sum) % modulus
+                        inverse = pow(coefficient, -1, modulus)
+                        assign(unknown_wire, remainder * inverse)
+                case Constraint.MOD:
+                    a, output = constraint[1:]
+                    if a.value is not None:
+                        assign(output, a.value)
 
-                    case Constraint.DIV:
-                        a, output = constraint[1:]
-                        if a.value is not None:
-                            shift = a.k - output.k
-                            changed |= output.set(a.value >> shift)
-            if not changed:
-                break
+                case Constraint.DIV:
+                    a, output = constraint[1:]
+                    if a.value is not None:
+                        shift = a.k - output.k
+                        assign(output, a.value >> shift)
 
         return {wire: wire.value is not None for wire in self.wires}
