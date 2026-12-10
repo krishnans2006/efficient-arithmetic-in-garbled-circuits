@@ -8,20 +8,20 @@
   author: "Krishnan Shankar, Joseph Jiang",
   date: datetime(month: 12, day: 9, year: 2026),
   abstract: [
-    Multiplying two private integers in a garbled Boolean circuit requires communication for the AND gates that form and combine partial products.
+    Multiplying two private integers in a garbled boolean circuit requires communication for the AND gates that form and combine partial products.
     David Heath’s 2024 construction takes a different approach to short integers. It represents arithmetic as a system of constraints and
     measures the cost of multiplication by the total width of its join gates. We implemented the short-integer construction in Python, including a
     constraint solver, garbler, and evaluator. For every operand width $k$ from 2 through 8 bits, our multiplier matched Heath’s prediction of
     $4k - 1$ joined bits. We also measured how the choice of representation affects a computation built from several multiplications. For a dot
     product of eight pairs of 8-bit operands, accumulating the products as arithmetic words and converting only the final sum to a short reduced
-    the serialized garbled material by 34.35%. Total protocol communication fell by only 0.64%, because delivering the evaluator’s private inputs
+    the serialized garbled material by 34.35%. Total protocol communication fell by only 0.64% because delivering the evaluator’s private inputs
     through oblivious transfer accounted for most of the bytes exchanged.
   ],
 )
 
 = Introduction
 
-The cost of multiplying two private integers depends on how the multiplication is represented. In a Boolean circuit, schoolbook multiplication forms partial products with AND gates and sums them. Free-XOR allows the evaluator to compute XOR gates locally @ICALP:KolSch08, and half-gates reduce the communication for each AND gate to two ciphertexts @EC:ZahRosEva15. Even with these improvements, a schoolbook multiplier for two $k$-bit integers requires a quadratic number of bitwise partial products. Karatsuba's algorithm improves this to roughly $O(k^1.585)$ gates.
+The cost of multiplying two private integers depends on how the multiplication is represented. In a boolean circuit, schoolbook multiplication forms partial products with AND gates and sums them. Free-XOR allows the evaluator to compute XOR gates locally @ICALP:KolSch08, and half-gates reduce the communication for each AND gate to two ciphertexts @EC:ZahRosEva15. Even with these improvements, a schoolbook multiplier for two $k$-bit integers requires a quadratic number of bitwise partial products. Karatsuba's algorithm improves this to roughly $O(k^(1.585))$ gates.
 
 Heath represents integers using arithmetic labels and constructs multiplication as a system of constraints on those labels @EC:Heath24. We implement his construction for short integers in Python, including a constraint solver, garbler, and evaluator. We also benchmark our implementation to check the paper's predicted join width and compare the time spent in each stage.
 
@@ -45,7 +45,7 @@ across all $n$ terms.
 
 In this report, we measure *efficiency* by the amount
 of garbled material necessary to represent an arithmetic operation. For a conventional
-Boolean multiplier, AND gates can contribute significantly to the cost, as
+boolean multiplier, AND gates can contribute significantly to the cost, as
 shown earlier.
 
 In this paper, Heath proposes a much more efficient construction to represent
@@ -56,9 +56,9 @@ garbled material for multiplying two $k$-bit short integers grows linearly with 
 
 This field includes a foundational set of papers, such as Yao's original proposal of garbled circuits @FOCS:Yao86. The initial paper created a structure for two parties to evaluate a function with private inputs.
 
-Then, Kolesnikov and Schneider showed that choosing related wire labels lets the evaluator compute a bitwise XOR gate locally @ICALP:KolSch08. Zahur, Rosulek, and Evans later showed how to garble an AND gate with two ciphertexts while retaining Free-XOR  @EC:ZahRosEva15.
+Then, Kolesnikov and Schneider showed that choosing related wire labels lets the evaluator compute a bitwise XOR gate locally @ICALP:KolSch08. Zahur, Rosulek, and Evans later showed how to garble an AND gate with two ciphertexts while retaining Free-XOR @EC:ZahRosEva15.
 
-Building upon Free-XOR, Ball, Malkin, and Rosulek showed that choosing labels with a specific arithmetic structure can make integer addition free as well as certain arithmetic operations, like multiplication by a public constant, without sending additional garbled material @CCS:BalMalRos16.
+Building upon Free-XOR, Ball, Malkin, and Rosulek showed that choosing labels with a specific arithmetic structure can support integer addition and certain other arithmetic operations, such as multiplication by a public constant, without additional garbled material @CCS:BalMalRos16.
 
 In 2021, Heath and Kolesnikov demonstrated that changing the representation of a value can reduce the communication cost when garbling. Their construction used a one-hot garbling, where a value $v$ can be converted into a one-hot vector. Their paper showed that using this technique, an evaluator could learn a value masked by the garbler and use the masked intermediate value to build a garbled one-hot outer product @CCS:HeaKol21.
 
@@ -66,30 +66,29 @@ In 2024, Heath used switch systems to connect this technique with arithmetic wir
 
 == Applications
 
-
 === Private Inner Products
 
 The bank’s risk score is the inner product of its private weights and the customer’s private metrics, plus an offset. Heath shows that the circuit can sum the products before converting the result back to the representation used for multiplication. This requires only one conversion for the entire sum, saving the cost of converting each intermediate product @EC:Heath24.
 
 === Private Neural Network Inference
 
-Other practical usages include private neural network inference, such as when sensitive data is used to make a prediction on a cloud service provider. Sander et. al implements distributed private convolutional neural network inference utilizing arithmetic garbled circuits, as much of the necessary compute lives within arithmetic @TCHES:SBBE25. A convolution in a CNN computes a lot of weighted sums, and as a result efficient arithmetic garbling is of particular interest.
+Other practical uses include private neural network inference, such as when sensitive data is used to make a prediction through a cloud service provider. Sander et al. implement distributed private convolutional neural network inference utilizing arithmetic garbled circuits, as much of the computation consists of arithmetic operations @TCHES:SBBE25. A convolution in a CNN computes many weighted sums, so efficient arithmetic garbling is of particular interest.
 
 === Private Biometric Matching
 
-ABY2.0 is a proposed solution for biometric matching that leverages 2PC that returns the minimum squared Euclidean distance between an input vector and a database of samples. The distance calculation is just a sum of squared differences between each member of the feature vector, which lends itself handily to efficient arithmetic garbling @USENIX:PSSY21.
+ABY2.0 uses secure two-party computation for biometric matching and returns the minimum squared Euclidean distance between an input vector and a database of samples. The distance calculation is just a sum of squared differences between corresponding entries of the feature vectors, which lends itself handily to efficient arithmetic garbling @USENIX:PSSY21.
 
 = Preliminaries
 
-== Boolean Circuits
+== boolean Circuits
 
-Boolean circuits are a model of computation that represents arbitrary functions of inputs using boolean logic gates. More specifically, the circuit forms a directed acyclic graph (dag) where each node is a gate and each edge is a wire---this ensures that the circuit has no cycles. The circuit is evaluated by assigning boolean values to the input wires and propagating those values through the gates to compute the output(s).
+boolean circuits are a model of computation that represents arbitrary functions of inputs using boolean logic gates. More specifically, the circuit forms a directed acyclic graph (DAG) in which each node is a gate and each edge is a wire---this ensures that the circuit has no cycles. The circuit is evaluated by assigning boolean values to the input wires and propagating those values through the gates to compute the output(s).
 
 In the context of garbled circuits (described later in @gc), the focus is typically on boolean circuits that only use AND, XOR, and NOT gates. These gates are sufficient to represent any boolean function (they are functionally complete). Additionally, circuit complexity is often measured by the number of AND gates, since XOR and NOT gates are considered "free" in the context of garbled circuits (see @free_xor).
 
-=== Arithmetic Operations in Boolean Circuits
+=== Arithmetic Operations in boolean Circuits
 
-Often, the inputs and outputs of a circuit are not just single bits, but rather multi-bit integers. Additionally, the goal may be to perform arithmetic operations on these integers, such as addition or multiplication, instead of boolean operations on individual bits. Such operations are the focus of this report.
+Often, the inputs and outputs of a circuit are not just single bits, but rather multibit integers. Additionally, the goal may be to perform arithmetic operations on these integers, such as addition or multiplication, instead of boolean operations on individual bits. Such operations are the focus of this report.
 
 To start, we note that a $k$-bit integer can be represented as a vector of $k$ boolean values, where each value corresponds to a bit in the binary representation of the integer. For example, the integer 5 can be represented as $101$, with $k = 3$. Because boolean circuits are complete, any deterministic function can be represented as a boolean circuit, including arithmetic operations. Therefore, the main question is not whether it is possible to compute arithmetic operations in a boolean circuit, but rather how efficiently these operations can be represented and computed.
 
@@ -216,13 +215,13 @@ Notably, the number of AND gates in a ripple-carry array multiplier grows quadra
 
 === Karatsuba's Algorithm
 
-For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be used to reduce the complexity of multiplying two integers. The algorithm uses a divide-and-conquer approach to reduce the number of multiplications needed. Specifically, it uses a constant three multiplications per level, while halving the number of bits at each level. This results in a complexity of $O(k^(log_2(3)))$, which is a significant improvement over the $O(k^2)$ complexity of schoolbook multiplication. Similarly, other modern multiplication algorithms further reduce this theoretical complexity; however, they are not enough to reach the linear complexity achieved in @EC:Heath24.
+For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be used to reduce the complexity of multiplying two integers. The algorithm uses a divide-and-conquer approach to reduce the number of multiplications needed. Specifically, it uses three multiplications per recursive call, halving the number of bits at each level. This results in a complexity of $O(k^(log_2(3)))$, which is a significant improvement over the $O(k^2)$ complexity of schoolbook multiplication. Similarly, other modern multiplication algorithms further reduce this theoretical complexity; however, they are not enough to reach the linear complexity achieved in @EC:Heath24.
 
 == Garbled Circuits <gc>
 
 A garbled circuit allows two parties, named the garbler and evaluator, to compute a public function on their private inputs @FOCS:Yao86. The garbler represents the function as a boolean circuit, then constructs an encrypted truth table for each gate. Each wire is then given two secret labels, one for value $0$ and one representing value $1$. When evaluating, the evaluator receives the labels corresponding to the garbler's private inputs and receives the correct labels for their own inputs via OT @JC:LinPin09.
 
-For example, consider an AND gate $z <- x dot y$ and it's encrypted truth table. Note that $z$ has output labels $z_0$ and $z_1$.
+For example, consider an AND gate $z <- x dot y$ and its encrypted truth table. Note that $z$ has output labels $z_0$ and $z_1$.
 
 $
   & "Enc"(K_x^0, "Enc"(K_y^0, z_0)) \
@@ -231,7 +230,7 @@ $
   & "Enc"(K_x^1, "Enc"(K_y^1, z_1))
 $
 
-The evaluator can only evaluate the row for which it contains the correct incoming labels. In order to obfuscate the values corresponding to labels the evaluator is decrypting with, the garbler can use the point-and-permute optimization with color bits @STOC:BeaMicRog90.
+The evaluator can only evaluate the row for which it holds the correct incoming labels. In order to obfuscate the values corresponding to labels the evaluator is decrypting with, the garbler can use the point-and-permute optimization with color bits @STOC:BeaMicRog90.
 
 
 == Free XOR <free_xor>
@@ -264,25 +263,23 @@ In other words, if the output wire of the XOR gate is assigned the zero label $Z
 
 == "Two Halves Make a Whole"
 
-As initially described in @EC:ZahRosEva15, a half AND gate can be constructed to compute the product of two input wires, given that the evaluator knows the plaintext value of one of the input wires. Specifically, when the evaluator knows $a$, $[a]$, and $[b]$, they can use a half gate to compute $[a dot b]$.
+As initially described in @EC:ZahRosEva15, a half AND gate can compute the product of two input wires when the evaluator knows the plaintext value of one of the input wires. Specifically, when the evaluator knows $a$, $[a]$, and $[b]$, they can use a half gate to compute $[a dot b]$.
 
 Using this half gate construction, we can take advantage of Beaver's multiplication trick @C:Beaver91b, which consumes a Beaver triple $(alpha, beta, gamma = alpha dot beta)$ to re-express a product in terms of two half gates. This is shown in @beaver_trick.
 
-$ [x dot y] = [x xor alpha] dot [y] xor [y xor beta] dot [alpha] xor [alpha dot beta] $ <beaver_trick>
+$ [x dot y] = [(x xor alpha) dot y] xor [(y xor beta) dot alpha] xor [alpha dot beta] $ <beaver_trick>
 
 Specifically, $x xor alpha$ and $y xor beta$ are uniformly random, so the garbler can safely reveal them as plaintext to the evaluator. This allows the evaluator to compute two half gates:
-- $[x xor alpha] dot [y]$
-- $[y xor beta] dot [alpha]$
+- $[(x xor alpha) dot y]$
+- $[(y xor beta) dot alpha]$
 
 Using these intermediate secret shares and the known value $[alpha dot beta]$, the evaluator can compute $[x dot y]$ with only XOR gates, which are "free" in the Free XOR construction. Thus, the full AND gate can be computed using two half gates, each requiring one ciphertext to be sent to the evaluator.
-
-== Circular Correlation Robust Hashing
 
 = Theoretical Background
 
 == Switch Systems <switch_systems>
 
-Heath represents arithmetic computations not with Boolean circuits, but rather with the novel switch system design. In a switch system, each wire holds a value modulo $2^k$, and each gate represents a relationship among its wires, distinguished by a nonce or gate ID $nu$. Notably, certain gates in a switch system allow for backwards computation. If a gate contains $3$ wires $x,y,z$ such that $[x + y = z]_(2^k)$, knowing the values of any $2$ wires allows the evaluator to deduce the final wire's value @EC:Heath24.
+Heath represents arithmetic computations not with boolean circuits, but rather with the novel switch system design. In a switch system, each wire holds a value modulo $2^k$, and each gate represents a relationship among its wires and is distinguished by a nonce or gate ID $nu$. Notably, certain gates in a switch system allow for backward computation. If a gate contains $3$ wires $x,y,z$ such that $[x + y]_(2^k) = z$, knowing the values of any $2$ wires allows the evaluator to deduce the final wire's value @EC:Heath24.
 
 === Switch Gates
 
@@ -294,19 +291,19 @@ Similar to a switch gate, a join gate ingests two wires $x$ and $y$ and enforces
 
 === Affine Gates
 
-An affine gate takes any number of input wires $x_0, x_1, x_2, dots, x_n$ and an output gate $y$. The gate also encodes an equation with the format of a weighted sum with an offset. For example, an affine gate may take in $x_0, x_1, x_2$ and $y$ such that $y = 3x_0 + x_1 - x_2 + 6$. Similarly to switch and join gates, knowing the output and $n-1$ of the input wires can deduce the missing input if the coefficient is odd, and knowing all the inputs determines the output.
+An affine gate takes any number of input wires $x_0, x_1, x_2, dots, x_n$ and an output wire $y$. The gate also encodes an equation with the format of a weighted sum with an offset. For example, an affine gate may take in $x_0, x_1, x_2$ and $y$ such that $y = 3x_0 + x_1 - x_2 + 6$. As with switch and join gates, the evaluator can deduce a missing input from the output and all other inputs if the missing input’s coefficient is odd. Knowing all the inputs determines the output.
 
 === Modulo Gates
 
-A modulo gate takes in an input and output gate and computes the modulo based upon the output gate's $k$.
+A modulo gate takes an input wire and reduces its value modulo $2^k$, where $k$ is the output wire’s width.
 
 === Division Gates
 
-A division gate takes in an input and output gate and keeps the top $k$ bits of the input, where $k$ matches the output wire's width. The construction guarantees the division will not contain a remainder.
+A division gate takes an input wire and keeps the top $k$ bits of the input, where $k$ matches the output wire's width. The construction guarantees the division has no remainder.
 
 == Evaluating a Switch Gate
 
-Each wire $w$ has a _zero label_ $K_w^0$, the label encoding value of $0$. The label encoding $x$ is then $K_w^0 + x dot Delta$, where $Delta$ is a global offset chosen by the garbler and not revealed to the evaluator. The evaluator only holds a single label per wire as conventional with GC, which looks uniformly random. As with Free-XOR, $Delta$ is chosen such that the lsb is $1$.
+Each wire $w$ has a _zero label_ $K_w^0$, the label encoding the value $0$. The label encoding $x$ is then $K_w^0 + x dot Delta$, where $Delta$ is a global offset chosen by the garbler and not revealed to the evaluator. As in conventional garbled circuits, the evaluator holds a single, apparently uniform label per wire. As with Free-XOR, $Delta$ is chosen so that its least significant bit is $1$.
 
 To reveal the control bit, a switch $y <- x tack.r "ctrl"$ has a single-bit control wire. The evaluator must learn $"ctrl"$ in the clear. Let $K_"ctrl"$ be the label the evaluator holds, and let $b = "lsb"(K_"ctrl"^0)$ be the single bit the garbler sends for this switch. The evaluator can compute $"ctrl"$ as follows.
 
@@ -332,17 +329,17 @@ The evaluator therefore learns every control in the clear. @obliv addresses this
 
 == Oblivious Switch Systems <obliv>
 
-Evaluating a switch reveals its control bit to the evaluator in the clear. If a control bit is tied to a private input, the evaluator may extract information about them. For example, consider an AND gate: $z <- x tack.r not y; space z bowtie (0 tack.r y)$. Its
+Evaluating a switch reveals its control bit to the evaluator in the clear. If a control bit is tied to a private input, the evaluator may extract information about that input. For example, consider an AND gate: $z <- x tack.r not y; space z bowtie (0 tack.r y)$. Its
 controls are $y$ and $not y$, so the evaluator sees which switch closes and learns $y$. Heath calls this a _half gate_ @EC:Heath24[Thm. 2].
 
 To prevent leakage, the garbler samples random masks from a distribution $D$ and supplies them to the system as extra inputs. The evaluator never sees them. A switch system is _oblivious_ if the distribution of its controls is the same for
-every input, so that a simulator can reproduce them without knowing the input @EC:Heath24[Def. 9]. For AND, the garbler includes a Beaver triple $(alpha, beta, alpha beta)$ with $alpha, beta$ uniform bits, and computes $ x dot (y xor beta) xor beta dot (x xor alpha) xor alpha beta = x y $ using two half gates. The revealed controls are $y xor beta$ and $x xor alpha$, which are uniform, so the evaluator doesn't learn anything. This does add $2lambda$ bits of garbled material, where lambda is the security parameter.
+every input, so that a simulator can reproduce them without knowing the input @EC:Heath24[Def. 9]. For AND, the garbler includes a Beaver triple $(alpha, beta, alpha beta)$ with $alpha, beta$ uniform bits, and computes $ x dot (y xor beta) xor beta dot (x xor alpha) xor alpha beta = x y $ using two half gates. The revealed controls are $y xor beta$ and $x xor alpha$, which are uniform, so the evaluator doesn't learn anything. This does add $2lambda$ bits of garbled material, where $lambda$ is the security parameter.
 
 == Arithmetic Operations in Switch Systems <switch_arithmetic>
 
 For $k$-bit words, addition, subtraction, and multiplication by some public constant can all be represented in a single affine gate. However, multiplication between two *private* inputs cannot be supported with a single affine gate.
 
-Without a multiplication gate, a switch system needs to utilize some of the previous constructions to build a half-multiplier. The half-multiplier takes in a one-hot encoded $x$ and word-encoded $y in bb(Z)_(2^k)$, scales $x$ by some scalar $s$ and then joins $s$ with $y$. Since $x$ is one-hot, the join enforces that index $x$ will contain $y$. Then, the construction creates an affine gate that multiplies each element of scaled $x$ by its index and sums that to produce $x y$ on the output wire.
+Without a multiplication gate, a switch system needs to utilize some of the previous constructions to build a half-multiplier. The half-multiplier takes in a one-hot-encoded $x$ and word-encoded $y in bb(Z)_(2^k)$, scales $x$ by some scalar $s$ and then joins $s$ with $y$. Since $x$ is one-hot, the join enforces that index $x$ will contain $y$. Then, the construction creates an affine gate that multiplies each element of scaled $x$ by its index and sums that to produce $x y$ on the output wire.
 
 == Short Integers <switch_shorts>
 
@@ -350,7 +347,7 @@ The nature of the construction lends itself to integers modulo $2^k$ where $k$ i
 
 It should be noted that a half multiplier alone does not immediately allow for oblivious multiplication between two shorts. Its input is a one-hot vector $bold(h) = cal(H)(x)$, whose entries serve as switch controls, and the evaluator learns every control in the clear. The evaluator would therefore see which position holds the $1$, which is exactly the value $x$. To avoid this, Heath masks each value $x$ and stores it.
 
-A *short* encoding $"short"(x) = (bold(h_x), alpha)$ consists of a uniform mask $alpha$ known only to the garbler along with a one-hot encoding of $h_x = x + alpha$. The evaluator then sees the one-hot vector with a $1$ at position $x + alpha$, which appears uniformly random @EC:Heath24[§5.1].
+A *short* encoding $"short"(x) = (bold(h)_x, alpha)$ consists of a uniform mask $alpha$ known only to the garbler along with the one-hot vector $bold(h)_x = cal(H)(x + alpha)$. The evaluator then sees the one-hot vector with a $1$ at position $x + alpha$, which appears uniformly random @EC:Heath24[§5.1].
 
 For multiplication, the paper uses two half multipliers in conjunction.
 
@@ -370,13 +367,13 @@ For multiplication, the paper uses two half multipliers in conjunction.
     @EC:Heath24[§5.1, “Operations on shorts”].],
 ) <alg-short-mul>
 
-Note that the conversions between shorts and words are necessary to align the outputs. As we will explore in the next section, converting the product back to a short joins 2k - 1 bits.
+Note that the conversions between shorts and words are necessary to align the outputs. As we will explore in the next section, converting the product back to a short joins $2k - 1$ bits.
 
 
 == Switch System Complexity
 
 Switch system complexity is primarily measured via communication cost. A wire over
-$bb(Z)_(2^k)$ has _width_ $k$, and its label is a vector of $lambda$ elements of $bb(Z)_(2^k)$, so each label is $k lambda$ bits long, where $lambda$ is the security parameter. With a join gate with width $k$, if the evaluator holds one of the ends, they still need the corresponding label on the other end. To solve this, the garbler sends over the difference between the labels on each side, which results in $k lambda$ communication per join gate.
+$bb(Z)_(2^k)$ has _width_ $k$, and its label is a vector of $lambda$ elements of $bb(Z)_(2^k)$, so each label is $k lambda$ bits long, where $lambda$ is the security parameter. With a join gate with width $k$, if the evaluator holds one of the ends, they still need the corresponding label on the other end. To solve this, the garbler sends over the difference between the labels on each side, which results in $k lambda$ bits of communication per join gate.
 
 Summing the widths of all joins gives the system's _join width_, and total material is approximately $"join-width"(S) dot lambda$ bits @EC:Heath24. We therefore compare constructions by join width.
 
@@ -405,9 +402,9 @@ versions of the constructions (see @obliv).
   caption: [Join width of operations on shorts],
 ) <tab-costs>
 
-Addition, subtraction, and scaling by a constant are free on words, so on shorts the only expense is calling $"word-to-short"$. A short multiplication uses two half multipliers and one conversion, joining $k + k + (2k - 1) = 4k - 1$ bits, or $(4k - 1) lambda$ bits of material, compared with about $1.5 k^2 lambda$ for schoolbook Boolean multiplication @EC:Heath24.
+Addition, subtraction, and scaling by a constant are free on words, so for shorts the only expense is calling $"word-to-short"$. A short multiplication uses two half multipliers and one conversion, joining $k + k + (2k - 1) = 4k - 1$ bits, or $(4k - 1) lambda$ bits of material, compared with about $1.5 k^2 lambda$ for schoolbook boolean multiplication @EC:Heath24.
 
-We note that $"word-to-short"$ accounts for about $2k-1$ of $4k-1$ bits, which is why long computations with many operations can delay them until necessary.
+We note that $"word-to-short"$ accounts for about $2k-1$ of $4k-1$ bits, which is why long computations with many operations can delay these conversions until necessary.
 
 = Implementation
 
@@ -438,15 +435,15 @@ This step is fairly straightforward. The garbler simply picks the right active l
 
 In addition to the garbler's inputs (and constants), the evaluator also has its own inputs. These inputs must be translated into labels on the corresponding wires. The procedure for this step closely mirrors the procedure for standard boolean circuits: the garbler and evaluator engage in an oblivious transfer (OT) protocol.
 
-For a k-bit evaluator input, the garbler prepares $2^k$ labels. The evaluator obtains the label for its input through OT.
+For a $k$-bit evaluator input, the garbler prepares $2^k$ labels. The evaluator obtains the label for its input through OT.
 
 === Send Garbled Material
 
-Once the garbler has assigned zero labels, active labels, and transferred the evaluator's input labels, it can send the remaining garbled material to the evaluator. This information differs for each type of gate, and is detailed in @switch_systems. The implementation saves this information into a binary file, which is then sent to the evaluator.
+Once the garbler has assigned zero and active labels and transferred the evaluator's input labels, it can send the remaining garbled material to the evaluator. This information differs for each type of gate, and is detailed in @switch_systems. The implementation saves this information into a binary file, which is then sent to the evaluator.
 
 === Send Output Wire Hashes
 
-Finally, the garbler sends the hashes of the output wire labels to the evaluator. Specifically, for each output wire $z$ with zero label $Z$ and width $k$, the garbler sends a hash for all $2^k$ possible outputs. Once the evaluator has computed the active label of the output wire, it can compute the hash of that label and compare it to the list of hashes sent by the garbler. Only one of the hashes will match, and the others will appear uniformly random. This allows the evaluator to determine the plaintext value of the output wire.
+Finally, the garbler sends the hashes of the output wire labels to the evaluator. Specifically, for each output wire $z$ with zero label $Z$ and width $k$, the garbler sends a hash for each of the $2^k$ possible outputs. Once the evaluator has computed the active label of the output wire, it can compute the hash of that label and compare it to the list of hashes sent by the garbler. Only one of the hashes will match, and the others will appear uniformly random. This allows the evaluator to determine the plaintext value of the output wire.
 
 == Evaluation <evaluation>
 
@@ -461,7 +458,7 @@ The constraint solver uses a queue-based form of the Generic Chaotic Iteration a
   + Pop a gate from the queue
   + If a wire can be solved, compute its active label and add all gates in its watch list to the queue
 
-This implements constraint propagation in constant time with respect to the number of wires and gates. Every time a gate is evaluated, any gate that connects to a newly solved wire is added to the queue; so, if a gate has $n$ input/output wires, it will only be evaluated at most $n + 1$ times (accounting for its initial evaluation). Therefore, the total number of evaluations is linear in the number of wires and gates.
+This implements constraint propagation in constant time with respect to the number of wires and gates. Every time a gate is evaluated, any gate that connects to a newly solved wire is added to the queue; so, if a gate has $n$ input/output wires, it will only be evaluated at most $n + 1$ times, including its initial evaluation. Therefore, the total number of evaluations is linear in the number of wires and gates.
 
 == Hash Function
 
@@ -472,8 +469,8 @@ For example, let $H$ be the chosen hash function, and let $X$ be the zero label 
 In such scenarios, it is crucial that the hash function does not leak any information about the input labels. For example, if an adversary knows that the two hashes they hold are $H(X)$ and $H(X + Delta)$, they must not be able to deduce any information about $X$ or $Delta$. Similarly, given two hashes $H(X)$ and $H(Y)$, the adversary must not be able to determine (with non-negligible probability) whether $X$ and $Y$ are related by the global offset $Delta$.
 
 More formally, consider the following two oracles:
-- Oracle 1: Sample $X <- {0, 1}^lambda$ and return $H(X)$ and $H(X + Delta)$.
-- Oracle 2: Sample $X, Y <- {0, 1}^lambda$ independently and return $H(X)$ and $H(Y)$.
+- Oracle 1: Sample $X <- {0, 1}^lambda$ uniformly and return $H(X)$ and $H(X + Delta)$.
+- Oracle 2: Sample $X, Y <- {0, 1}^lambda$ uniformly (and independently) and return $H(X)$ and $H(Y)$.
 
 Given oracle access to one of these two oracles, an adversary (an arbitrary probabilistic polynomial-time algorithm) must not be able to distinguish which oracle they are interacting with, except with negligible probability. In other words, the adversary should not be able to determine whether the two hashes they receive are correlated (from Oracle 1) or independent (from Oracle 2).
 
@@ -504,7 +501,7 @@ These constructions are implemented in the codebase as a set of helper functions
   caption: [Building the half multiplier gadget.],
 ) <halfmul>
 
-Similarly, gadgets for one-hot scaling, encoding conversions, addition, subtraction, multiplication by a constant, and multiplication of two values are also implemented. These operations are implemented for shorts only, as long integer arithmetic is more of a theoretical construction in the original paper @EC:Heath24.
+Similarly, gadgets for one-hot scaling, encoding conversions, addition, subtraction, multiplication by a constant, and multiplication of two values are also implemented. These operations are implemented for shorts only, as long-integer arithmetic is more of a theoretical construction in the original paper @EC:Heath24.
 
 = Benchmarks
 
@@ -512,6 +509,7 @@ Similarly, gadgets for one-hot scaling, encoding conversions, addition, subtract
 
 #figure(
   image("/assets/image-3.png"),
+  caption: [Measured and predicted join width for multiplying two shorts.],
 ) <fig-join-width>
 
 To ensure our implementation was faithful to the paper's cited $4k - 1$ join width, we instrumented short multiplication to count the bits joined for operand widths $k = 2$ through $8$. As @fig-join-width shows, the measured join width matches the prediction exactly at every width, from $7$ bits at $k = 2$ to $31$
@@ -521,17 +519,21 @@ bits at $k = 8$, increasing by $4$ bits per added bit of operand width.
 
 #figure(
   image("/assets/image.png"),
+  caption: [Serialized garbled material for two conversion schedules in a private dot product.],
 ) <fig-conversion>
 
-One benchmark we measured was the amount of garbled material reduced when delaying the conversion from a word to a short. As shown in @fig-conversion, the amount of garbled material was significantly higher when converting after every operation for both $4$ and $8$ bits. As expected, when the number of terms in the dot product increases, the gap widens heavily until delaying conversion reduced the serialized garbled material from 94,364 to 61,948 bytes, a reduction of 34.35%.
+One benchmark measured the reduction in garbled material when delaying the conversion from a word to a short. As shown in @fig-conversion, the amount of garbled material was significantly higher when converting after every operation at both 4 and 8 bits. As expected, the gap widens as the number of terms in the dot product increases. Delaying conversion reduced the serialized garbled material from 94,364 to 61,948 bytes, a reduction of 34.35%.
 
 == Garbled Material Usage
 
-#image("/assets/image-2.png")
+#figure(
+  image("/assets/image-2.png"),
+  caption: [Serialized garbled material and input OT payload for private word multiplication.],
+)
 
 We measured a circuit in which the garbler and evaluator each supplied one private word and the evaluator decoded their product modulo $2^k$. We accounted for every byte of serialized garbled material and measured the input oblivious transfer (OT) separately. The parties shared the circuit description in advance.
 
-At $k = 8$, multiplying two shorts joins $31$ bits. This benchmark starts with two word inputs, and converting each word to a short joins another $15$ bits, bringing the total to $15 + 15 + 31 = 61$ joined bits. With a 128-bit security parameter, each joined bit contributes $16$ bytes of label difference. The join differences therefore occupy $61$ times $16$ = $976$ bytes, or $7.3%$ of the $13,353$ bytes of serialized garbled material.
+At $k = 8$, multiplying two shorts joins $31$ bits. This benchmark starts with two word inputs, and converting each word to a short joins another $15$ bits, bringing the total to $15 + 15 + 31 = 61$ joined bits. With a 128-bit security parameter, each joined bit contributes $16$ bytes of label difference. The join differences therefore occupy $61 times 16 = 976$ bytes, or 7.3% of the 13,353 bytes of serialized garbled material.
 
 Two features of our implementation explain most of the remaining material. First, the serializer writes a one-byte marker for every wire, including wires that carry no initial label. These markers occupied 4,239 bytes. Second, the decoder stores a 16-byte digest for each possible output word. An eight-bit output has 256 possible values, giving a 4,096-byte decoding table. Together, wire markers and output decoding accounted for 62.4% of the garbled material. The serializer also used 2,042 bytes for switch controls. Packing the same controls into consecutive bits would require 256 bytes, a projected saving of 1,786 bytes for this circuit.
 
@@ -539,17 +541,21 @@ Input delivery was the largest communication cost. The evaluator's eight-bit inp
 
 == Switch Offset Reuse
 
-#image("/assets/image-1.png")
+#figure(
+  image("/assets/image-1.png"),
+  caption: [Evaluation time and peak cache allocation for the switch-offset benchmark.],
+)
 
-One inefficient we discovered was through repeated computation of a switch's offset. Our garbled evaluator can visit a switch several times as it discovers new wire labels, and for a given switch, the control label, gate identifier, and wire width determine its offset. The offset is a function of those variables, and therefore doesn't need to be computed more than once when the necessary values are computed. We benchmarked how much evaluator time was spent repeating this computation.
+One inefficiency we discovered was the repeated computation of a switch's offset. Our garbled evaluator can visit a switch several times as it discovers new wire labels, and for a given switch, the control label, gate identifier, and wire width determine its offset. The offset is a function of those variables, and therefore doesn't need to be computed more than once when the necessary values are computed. We benchmarked how much evaluator time was spent repeating this computation.
 
 For each width from 2 through 8 bits, we ran six measured pairs after one warm-up pair. Each pair used a fresh garbling. We evaluated that same garbling once with ordinary offset computation and once with a
 fresh cache, alternating which condition ran first. Both runs received the same active input label and decoded the output. Timing covered evaluator reconstruction, label propagation, and decoding. We supplied the input label locally to isolate evaluation time from OT.
 
-At four bits, the median evaluation time fell from 246 ms to 84 ms. At $8$ bits, it fell from 14.12 s to 2.70 s, with a median paired speedup of 5.22 times. The increase at higher bits is likely due to a much higher frequency of request counts. At $8$ bits, the evaluator needed 2,016 distinct offsets but requested previously computed offsets another 73,498 times per evaluation.
+At four bits, the median evaluation time fell from 246 ms to 84 ms. At $8$ bits, it fell from 14.12 s to 2.70 s, with a median paired speedup of 5.22 times. The increase at larger bit widths is likely due to more frequent requests. At $8$ bits, the evaluator needed 2,016 distinct offsets but requested previously computed offsets another 73,498 times per evaluation.
 
-Because the evaluator retains the offsets until the evaluation finishes, reuse does consume memory over time. We measured this cost in a separate replay so allocation tracing would not affect the timings. At $8$ bits, constructing the cache reached a peak of 2.23 MiB in traced Python allocations. On our implementation, that additional memory reduced local evaluation time while leaving the circuit and its
+Because the evaluator retains the offsets until the evaluation finishes, reuse does consume memory over time. We measured this cost in a separate replay so allocation tracing would not affect the timings. At $8$ bits, constructing the cache reached a peak of 2.23 MiB in traced Python allocations. In our implementation, that additional memory reduced local evaluation time while leaving the circuit and its
 transmitted bytes unchanged.
+
 = Conclusion
 
 We implemented Heath’s construction for short-integer arithmetic and measured the cost of multiplying private values modulo $2^k$. For every operand width from 2 through 8 bits, multiplying two existing shorts
