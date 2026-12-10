@@ -454,7 +454,14 @@ The evaluator's procedure is straightforward. First, the evaluator engages in OT
 
 === Constraint Solver
 
-TODO
+The constraint solver uses a queue-based form of the Generic Chaotic Iteration algorithm @TCS:Apt99. The algorithm can be summarized as follows:
++ Define a watch list for each wire, containing every gate that connects to it
++ Initialize a queue with all gates
++ While the queue is not empty:
+  + Pop a gate from the queue
+  + If a wire can be solved, compute its active label and add all gates in its watch list to the queue
+
+This implements constraint propagation in constant time with respect to the number of wires and gates. Every time a gate is evaluated, any gate that connects to a newly solved wire is added to the queue; so, if a gate has $n$ input/output wires, it will only be evaluated at most $n + 1$ times (accounting for its initial evaluation). Therefore, the total number of evaluations is linear in the number of wires and gates.
 
 == Hash Function
 
