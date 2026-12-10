@@ -86,7 +86,7 @@ The boolean circuit model represents arbitrary functions of inputs using boolean
 
 In the context of garbled circuits (described later in @gc), the focus is typically on boolean circuits that only use AND, XOR, and NOT gates. These gates are sufficient to represent any boolean function (they are functionally complete). Additionally, circuit complexity is often measured by the number of AND gates, since XOR and NOT gates are considered "free" in the context of garbled circuits (see @free_xor).
 
-=== Arithmetic Operations in boolean Circuits
+=== Arithmetic Operations in Boolean Circuits
 
 Often, the inputs and outputs of a circuit are not just single bits, but rather multibit integers. Additionally, the goal may be to perform arithmetic operations on these integers, such as addition or multiplication, instead of boolean operations on individual bits. Such operations are the focus of this report.
 
