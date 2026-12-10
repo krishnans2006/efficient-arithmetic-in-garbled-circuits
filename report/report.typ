@@ -21,22 +21,9 @@
 
 = Introduction
 
-The cost of multiplying two private integers depends on how the
-multiplication is represented.
-In a Boolean circuit, schoolbook multiplication forms partial products
-with AND gates and sums them. Free-XOR allows the evaluator to compute
-XOR gates locally @ICALP:KolSch08, and half-gates reduce the communication
-for each AND gate to two ciphertexts @EC:ZahRosEva15. Even with these improvements,
-a schoolbook multiplier for two $k$-bit integers requires a quadratic
-number of bitwise partial products. Karatsuba's algorithm improves this to roughly
-$O(k^1.585)$ gates.
+The cost of multiplying two private integers depends on how the multiplication is represented. In a Boolean circuit, schoolbook multiplication forms partial products with AND gates and sums them. Free-XOR allows the evaluator to compute XOR gates locally @ICALP:KolSch08, and half-gates reduce the communication for each AND gate to two ciphertexts @EC:ZahRosEva15. Even with these improvements, a schoolbook multiplier for two $k$-bit integers requires a quadratic number of bitwise partial products. Karatsuba's algorithm improves this to roughly $O(k^1.585)$ gates.
 
-Heath represents integers using arithmetic labels and constructs
-multiplication as a system of constraints on those labels @EC:Heath24.
-We implement his construction for short integers
-in Python, including a constraint solver, garbler, and evaluator.
-We also benchmark our implementation to check the paper's predicted join width
-and compare the time spent in each stage.
+Heath represents integers using arithmetic labels and constructs multiplication as a system of constraints on those labels @EC:Heath24. We implement his construction for short integers in Python, including a constraint solver, garbler, and evaluator. We also benchmark our implementation to check the paper's predicted join width and compare the time spent in each stage.
 
 == Motivation
 
@@ -307,7 +294,7 @@ Similar to a switch gate, a join gate ingests two wires $x$ and $y$ and enforces
 
 === Affine Gates
 
-An affine gate takes any number of input wires $x_0, x_1, x_2, dots, x_n$ and an output gate $y$. The gate also encodes an equation with the format of a weighted sum with an offset. For example, an affine gate may take in $x_0, x_1, x_2$ and $y$ such that $y = 3x_0 + x_1 - x_2 + 6$. Similarly to switch and join gates, knowing the output and $n-1$ of the input wires can deduce the missing input, and knowing all the inputs determines the output.
+An affine gate takes any number of input wires $x_0, x_1, x_2, dots, x_n$ and an output gate $y$. The gate also encodes an equation with the format of a weighted sum with an offset. For example, an affine gate may take in $x_0, x_1, x_2$ and $y$ such that $y = 3x_0 + x_1 - x_2 + 6$. Similarly to switch and join gates, knowing the output and $n-1$ of the input wires can deduce the missing input if the coefficient is odd, and knowing all the inputs determines the output.
 
 === Modulo Gates
 
@@ -383,7 +370,7 @@ For multiplication, the paper uses two half multipliers in conjunction.
     @EC:Heath24[§5.1, “Operations on shorts”].],
 ) <alg-short-mul>
 
-Note that the conversions between shorts and words are necessary to align the outputs. As we will explore in the next section, these operations are expensive and will contribute to the complexity.
+Note that the conversions between shorts and words are necessary to align the outputs. As we will explore in the next section, converting the product back to a short joins 2k - 1 bits.
 
 
 == Switch System Complexity
@@ -451,7 +438,7 @@ This step is fairly straightforward. The garbler simply picks the right active l
 
 In addition to the garbler's inputs (and constants), the evaluator also has its own inputs. These inputs must be translated into labels on the corresponding wires. The procedure for this step closely mirrors the procedure for standard boolean circuits: the garbler and evaluator engage in an oblivious transfer (OT) protocol.
 
-Specifically, the garbler prepares a pair of labels for each evaluator input wire, one for the zero label and one for the one label. The evaluator then uses its input value to select the corresponding label without revealing its input to the garbler.
+For a k-bit evaluator input, the garbler prepares $2^k$ labels. The evaluator obtains the label for its input through OT.
 
 === Send Garbled Material
 
@@ -459,7 +446,7 @@ Once the garbler has assigned zero labels, active labels, and transferred the ev
 
 === Send Output Wire Hashes
 
-Finally, the garbler sends the hashes of the output wire labels to the evaluator. Specifically, for each output wire $z$ with zero label $Z$, the garbler sends $H(Z)$ and $H(Z + Delta)$. Once the evaluator has computed the active label of the output wire, it can compute the hash of that label and compare it to the two hashes sent by the garbler. Only one of the two hashes will match, and the other will appear uniformly random. This allows the evaluator to determine the plaintext value of the output wire.
+Finally, the garbler sends the hashes of the output wire labels to the evaluator. Specifically, for each output wire $z$ with zero label $Z$ and width $k$, the garbler sends a hash for all $2^k$ possible outputs. Once the evaluator has computed the active label of the output wire, it can compute the hash of that label and compare it to the list of hashes sent by the garbler. Only one of the hashes will match, and the others will appear uniformly random. This allows the evaluator to determine the plaintext value of the output wire.
 
 == Evaluation <evaluation>
 
@@ -500,7 +487,7 @@ bits at $k = 8$, increasing by $4$ bits per added bit of operand width.
   image("/assets/image.png"),
 ) <fig-conversion>
 
-One benchmark we measured was the amount of garbled material reduced when delaying the conversion from a word to a short. As shown in @fig-conversion, the amount of garbled material was significantly higher when converting after every operation for both $4$ and $8$ bits. As expected, when the number of terms in the dot product increases, the gap widens heavily until it is double the amount of garbled material.
+One benchmark we measured was the amount of garbled material reduced when delaying the conversion from a word to a short. As shown in @fig-conversion, the amount of garbled material was significantly higher when converting after every operation for both $4$ and $8$ bits. As expected, when the number of terms in the dot product increases, the gap widens heavily until delaying conversion reduced the serialized garbled material from 94,364 to 61,948 bytes, a reduction of 34.35%.
 
 == Garbled Material Usage
 
@@ -508,8 +495,7 @@ One benchmark we measured was the amount of garbled material reduced when delayi
 
 We measured a circuit in which the garbler and evaluator each supplied one private word and the evaluator decoded their product modulo $2^k$. We accounted for every byte of serialized garbled material and measured the input oblivious transfer (OT) separately. The parties shared the circuit description in advance.
 
-At $8$ bits, the join count predicts the size of the join differences exactly. With a 128-bit security parameter, each joined bit requires 16 bytes of label difference, so 61 joined bits account for 976 bytes.
-The complete garbled material occupied 13,353 bytes. Thus, join differences accounted for 7.3% of what our garbler serialized.
+At $k = 8$, multiplying two shorts joins $31$ bits. This benchmark starts with two word inputs, and converting each word to a short joins another $15$ bits, bringing the total to $15 + 15 + 31 = 61$ joined bits. With a 128-bit security parameter, each joined bit contributes $16$ bytes of label difference. The join differences therefore occupy $61$ times $16$ = $976$ bytes, or $7.3%$ of the $13,353$ bytes of serialized garbled material.
 
 Two features of our implementation explain most of the remaining material. First, the serializer writes a one-byte marker for every wire, including wires that carry no initial label. These markers occupied 4,239 bytes. Second, the decoder stores a 16-byte digest for each possible output word. An eight-bit output has 256 possible values, giving a 4,096-byte decoding table. Together, wire markers and output decoding accounted for 62.4% of the garbled material. The serializer also used 2,042 bytes for switch controls. Packing the same controls into consecutive bits would require 256 bytes, a projected saving of 1,786 bytes for this circuit.
 
