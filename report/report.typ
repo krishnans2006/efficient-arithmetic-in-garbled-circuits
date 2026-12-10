@@ -530,4 +530,11 @@ Because the evaluator retains the offsets until the evaluation finishes, reuse d
 transmitted bytes unchanged.
 = Conclusion
 
-#lorem(50)
+We implemented Heath’s construction for short-integer arithmetic and measured the cost of multiplying private values modulo $2^k$. For every operand width from 2 through 8 bits, multiplying two existing shorts
+joined exactly $4k - 1$ bits, as predicted. We conducted the dot-product experiment to benchmark how much the choice of representation cascades across gates. Once each multiplication produced a word, the circuit could accumulate the products by addition and convert the sum to a short only once. For eight pairs of 8-bit operands, this reduced the serialized garbled
+material from 94,364 to 61,948 bytes.
+
+We also profiled whether delaying conversion would reduce garbled material meaningfully. For a dot product of eight pairs of 8-bit values, accumulating the products as words and converting only the final sum to a short reduced join width from 593 to 383 bits (35.4%) compared to repeated conversion. The serialized garbled material fell by a similar proportion, from 94,364 to 61,948 bytes (34.35%).
+
+In a separate experiment, we measured the cost of recomputing switch offsets during evaluation. Whenever the evaluator revisited a switch, it could reuse the offset it had computed on its first visit. For an eight-bit multiplication, caching these offsets reduced median evaluation time from 14.12 seconds to 2.70 seconds without changing the amount of data transmitted.
+
