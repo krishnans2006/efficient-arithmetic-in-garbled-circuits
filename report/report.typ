@@ -382,9 +382,7 @@ Certain gates, however, are free.
 - Affine, modulus, and division gates define their output labels as a fixed function of their input labels, which can be computed locally by the evaluator and requires no communication between the garbler and evaluator.
 - Switches only require $1$ bit revealing $"ctrl"$, which is negligible compared to the cost of joins.
 
-Because join width is significantly more expensive than control bits, it is sufficient to benchmark the garbled material sent from switch systems solely by joins.
-
-All costs below are for the oblivious
+Because join width is significantly more expensive than control bits, it is sufficient to benchmark the garbled material sent from switch systems solely by joins. All costs below are for the oblivious
 versions of the constructions (see @obliv).
 
 #figure(
@@ -433,9 +431,7 @@ This step is fairly straightforward. The garbler simply picks the right active l
 
 === Transfer Evaluator Input Labels
 
-In addition to the garbler's inputs (and constants), the evaluator also has its own inputs. These inputs must be translated into labels on the corresponding wires. The procedure for this step closely mirrors the procedure for standard boolean circuits: the garbler and evaluator engage in an oblivious transfer (OT) protocol.
-
-For a $k$-bit evaluator input, the garbler prepares $2^k$ labels. The evaluator obtains the label for its input through OT.
+In addition to the garbler's inputs (and constants), the evaluator also has its own inputs. These inputs must be translated into labels on the corresponding wires. The procedure for this step closely mirrors the procedure for standard boolean circuits: the garbler and evaluator engage in an oblivious transfer (OT) protocol. For a $k$-bit evaluator input, the garbler prepares $2^k$ labels. The evaluator obtains the label for its input through OT.
 
 === Send Garbled Material
 
