@@ -450,6 +450,12 @@ Finally, the garbler sends the hashes of the output wire labels to the evaluator
 
 == Evaluation <evaluation>
 
+The evaluator's procedure is straightforward. First, the evaluator engages in OT to obtain the labels for its inputs. Then, it uses the circuit definition to reconstruct the circuit, filling in all known active labels (from the garbler's inputs, constants, and its own inputs). Once all inputs and constants are filled in, the evaluator runs a constraint solver to compute the active labels of all remaining wires. Finally, the evaluator computes the hashes of the output wire labels and compares them to the hashes sent by the garbler to determine the plaintext values of the outputs. Trivially, the evaluator can finish the protocol by sending the output values back to the garbler.
+
+=== Constraint Solver
+
+TODO
+
 == Hash Function
 
 To use the properties of Free XOR without compromising security, a circular correlation robust (CCR) hash function must be used for the output wire hashes @ICALP:KolSch08 @EC:Heath24. To understand why, recall that the zero and one labels of a wire are related by a global offset $Delta$. An important property of the hash function is that correlated inputs must not produce correlated outputs.
@@ -523,4 +529,3 @@ material from 94,364 to 61,948 bytes.
 We also profiled whether delaying conversion would reduce garbled material meaningfully. For a dot product of eight pairs of 8-bit values, accumulating the products as words and converting only the final sum to a short reduced join width from 593 to 383 bits (35.4%) compared to repeated conversion. The serialized garbled material fell by a similar proportion, from 94,364 to 61,948 bytes (34.35%).
 
 In a separate experiment, we measured the cost of recomputing switch offsets during evaluation. Whenever the evaluator revisited a switch, it could reuse the offset it had computed on its first visit. For an eight-bit multiplication, caching these offsets reduced median evaluation time from 14.12 seconds to 2.70 seconds without changing the amount of data transmitted.
-
