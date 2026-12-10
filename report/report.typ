@@ -338,13 +338,13 @@ controls are $y$ and $not y$, so the evaluator sees which switch closes and lear
 To prevent leakage, the garbler samples random masks from a distribution $D$ and supplies them to the system as extra inputs. The evaluator never sees them. A switch system is _oblivious_ if the distribution of its controls is the same for
 every input, so that a simulator can reproduce them without knowing the input @EC:Heath24[Def. 9]. For AND, the garbler includes a Beaver triple $(alpha, beta, alpha beta)$ with $alpha, beta$ uniform bits, and computes $ x dot (y xor beta) xor beta dot (x xor alpha) xor alpha beta = x y $ using two half gates. The revealed controls are $y xor beta$ and $x xor alpha$, which are uniform, so the evaluator doesn't learn anything. This does add $2lambda$ bits of garbled material, where lambda is the security parameter.
 
-== Arithmetic Operations in Switch Systems
+== Arithmetic Operations in Switch Systems <switch_arithmetic>
 
 For $k$-bit words, addition, subtraction, and multiplication by some public constant can all be represented in a single affine gate. However, multiplication between two *private* inputs cannot be supported with a single affine gate.
 
 Without a multiplication gate, a switch system needs to utilize some of the previous constructions to build a half-multiplier. The half-multiplier takes in a one-hot encoded $x$ and word-encoded $y in bb(Z)_(2^k)$, scales $x$ by some scalar $s$ and then joins $s$ with $y$. Since $x$ is one-hot, the join enforces that index $x$ will contain $y$. Then, the construction creates an affine gate that multiplies each element of scaled $x$ by its index and sums that to produce $x y$ on the output wire.
 
-== Short Integers
+== Short Integers <switch_shorts>
 
 The nature of the construction lends itself to integers modulo $2^k$ where $k$ is relatively small, $k = O(log n)$ to be precise. This allows for the one-hot encodings, which have length $2^k$, to be created in polynomial time.
 
@@ -482,6 +482,29 @@ A CCR hash function guarantees this security property, among other stricter secu
 To meet this requirement, the implementation uses AES-128 TMMO (a block cipher). This construction was proposed and proven to meet the requirements of a CCR hash function in @SP:GKWY20.
 
 == Representing Arithmetic
+
+The final part of the implementation aims to close the gap between the theoretical construction of switch systems and the practical implementation of arithmetic operations. Specifically, as described in @switch_arithmetic and @switch_shorts, addition can be represented as a single affine gate, and multiplication can be implemented using two half multipliers (each containing a $k$-bit join) and an affine gate.
+
+These constructions are implemented in the codebase as a set of helper functions, generating circuit gadgets for each operation. As an example, @halfmul shows the implementation of a half multiplier gadget in Python code.
+
+#figure(
+  ```python
+  s, scaled = scale(solver, h, k=y.k, prefix=prefix)
+  solver.add_constraint(Constraint.JOIN, a=s, b=y)
+  product_wire = Wire(name=f"{prefix}.product", k=y.k)
+  solver.add_constraint(
+      Constraint.AFFINE,
+      coefficients={wire: i for i, wire in enumerate(scaled)},
+      constant=0,
+      output=product_wire,
+  )
+  ```,
+  kind: "algorithm",
+  supplement: [Algorithm],
+  caption: [Building the half multiplier gadget.],
+) <halfmul>
+
+Similarly, gadgets for one-hot scaling, encoding conversions, addition, subtraction, multiplication by a constant, and multiplication of two values are also implemented. These operations are implemented for shorts only, as long integer arithmetic is more of a theoretical construction in the original paper @EC:Heath24.
 
 = Benchmarks
 
