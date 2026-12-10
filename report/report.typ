@@ -82,7 +82,7 @@ ABY2.0 uses secure two-party computation for biometric matching and returns the 
 
 == boolean Circuits
 
-boolean circuits are a model of computation that represents arbitrary functions of inputs using boolean logic gates. More specifically, the circuit forms a directed acyclic graph (DAG) in which each node is a gate and each edge is a wire---this ensures that the circuit has no cycles. The circuit is evaluated by assigning boolean values to the input wires and propagating those values through the gates to compute the output(s).
+The boolean circuit model represents arbitrary functions of inputs using boolean logic gates. More specifically, the circuit forms a directed acyclic graph (DAG) in which each node is a gate and each edge is a wire---this ensures that the circuit has no cycles. The circuit is evaluated by assigning boolean values to the input wires and propagating those values through the gates to compute the output(s).
 
 In the context of garbled circuits (described later in @gc), the focus is typically on boolean circuits that only use AND, XOR, and NOT gates. These gates are sufficient to represent any boolean function (they are functionally complete). Additionally, circuit complexity is often measured by the number of AND gates, since XOR and NOT gates are considered "free" in the context of garbled circuits (see @free_xor).
 
@@ -219,7 +219,7 @@ For completeness, we also note that Karatsuba's algorithm @MISC:KarOfm62 can be 
 
 == Garbled Circuits <gc>
 
-A garbled circuit allows two parties, named the garbler and evaluator, to compute a public function on their private inputs @FOCS:Yao86. The garbler represents the function as a boolean circuit, then constructs an encrypted truth table for each gate. Each wire is then given two secret labels, one for value $0$ and one representing value $1$. When evaluating, the evaluator receives the labels corresponding to the garbler's private inputs and receives the correct labels for their own inputs via OT @JC:LinPin09.
+A garbled circuit allows two parties, named the garbler and evaluator, to compute a public function on their private inputs @FOCS:Yao86. The garbler represents the function as a boolean circuit, then constructs an encrypted truth table for each gate. Each wire is then given two secret labels, one for value $0$ and one representing value $1$. When evaluating, the evaluator receives the labels corresponding to the garbler's private inputs and receives the correct labels for their own inputs via oblivious transfer (OT) @JC:LinPin09.
 
 For example, consider an AND gate $z <- x dot y$ and its encrypted truth table. Note that $z$ has output labels $z_0$ and $z_1$.
 
@@ -305,7 +305,7 @@ A division gate takes an input wire and keeps the top $k$ bits of the input, whe
 
 Each wire $w$ has a _zero label_ $K_w^0$, the label encoding the value $0$. The label encoding $x$ is then $K_w^0 + x dot Delta$, where $Delta$ is a global offset chosen by the garbler and not revealed to the evaluator. As in conventional garbled circuits, the evaluator holds a single, apparently uniform label per wire. As with Free-XOR, $Delta$ is chosen so that its least significant bit is $1$.
 
-To reveal the control bit, a switch $y <- x tack.r "ctrl"$ has a single-bit control wire. The evaluator must learn $"ctrl"$ in the clear. Let $K_"ctrl"$ be the label the evaluator holds, and let $b = "lsb"(K_"ctrl"^0)$ be the single bit the garbler sends for this switch. The evaluator can compute $"ctrl"$ as follows.
+A switch $y <- x tack.r "ctrl"$ has a single-bit control wire. The evaluator must learn $"ctrl"$ in the clear. Let $K_"ctrl"$ be the label the evaluator holds, and let $b = "lsb"(K_"ctrl"^0)$ be the single bit the garbler sends for this switch. The evaluator can compute $"ctrl"$ as follows.
 
 The label the evaluator holds is $K_"ctrl" = K_"ctrl"^0 xor "ctrl" dot Delta$.
 Taking the lsb of both sides yields the following:
@@ -399,7 +399,7 @@ versions of the constructions (see @obliv).
     [Short add, subtract, scale by constant], [$2k - 1$],
     [Short multiplication], [$4k - 1$],
   ),
-  caption: [Join width of operations on shorts],
+  caption: [Join width of operations on shorts.],
 ) <tab-costs>
 
 Addition, subtraction, and scaling by a constant are free on words, so for shorts the only expense is calling $"word-to-short"$. A short multiplication uses two half multipliers and one conversion, joining $k + k + (2k - 1) = 4k - 1$ bits, or $(4k - 1) lambda$ bits of material, compared with about $1.5 k^2 lambda$ for schoolbook boolean multiplication @EC:Heath24.
@@ -439,7 +439,7 @@ For a $k$-bit evaluator input, the garbler prepares $2^k$ labels. The evaluator 
 
 === Send Garbled Material
 
-Once the garbler has assigned zero and active labels and transferred the evaluator's input labels, it can send the remaining garbled material to the evaluator. This information differs for each type of gate, and is detailed in @switch_systems. The implementation saves this information into a binary file, which is then sent to the evaluator.
+Once the garbler has assigned zero and active labels and transferred the evaluator's input labels, it can send the remaining garbled material to the evaluator. This information differs for each type of gate and is detailed in @switch_systems. The implementation saves this information into a binary file, which is then sent to the evaluator.
 
 === Send Output Wire Hashes
 
