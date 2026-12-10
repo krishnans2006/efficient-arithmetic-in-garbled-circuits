@@ -80,7 +80,7 @@ ABY2.0 uses secure two-party computation for biometric matching and returns the 
 
 = Preliminaries
 
-== boolean Circuits
+== Boolean Circuits
 
 The boolean circuit model represents arbitrary functions of inputs using boolean logic gates. More specifically, the circuit forms a directed acyclic graph (DAG) in which each node is a gate and each edge is a wire---this ensures that the circuit has no cycles. The circuit is evaluated by assigning boolean values to the input wires and propagating those values through the gates to compute the output(s).
 
